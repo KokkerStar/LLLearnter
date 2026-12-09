@@ -128,6 +128,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T04: walidacja przedmiotu w `domain/subject.ts`; use-case'y jako serwis `createSubjectService({ repos, now, newId })`; UI dostaje serwisy przez kontekst React, `main.tsx` jest jedynym miejscem składania storage | zatwierdzone |
 | 2026-12-09 | T04: teksty UI po polsku, wpisane w komponentach (bez biblioteki i18n w MVP); nazwa przedmiotu unikalna wśród aktywnych bez względu na wielkość liter, kolor zapisywany małymi literami | zatwierdzone |
 | 2026-12-09 | Podział T05 na T05 (timer) i T05b (ręczne sesje) | zatwierdzone |
-| 2026-12-09 | T05: przejścia timera jako czyste funkcje w `domain/timer.ts`; reguły „jedna aktywna sesja” i „> 12 h wymaga potwierdzenia” egzekwuje serwis `app/timer.ts` (jawny `endedAt` = potwierdzenie) | propozycja |
-| 2026-12-09 | T05: `SubjectService.subscribe` + hook `useSubjectList` — widoki współdzielą listę przedmiotów bez biblioteki stanu; `AppServices.now` jako zegar UI | propozycja |
-| 2026-12-09 | T05: błąd zapisu w UI → wspólny komunikat `role="alert"`; komendy kontrolne `Select-String` pomijają `*.test.*` | propozycja |
+| 2026-12-09 | T05: przejścia timera jako czyste funkcje w `domain/timer.ts`; reguły „jedna aktywna sesja” i „> 12 h wymaga potwierdzenia” egzekwuje serwis `app/timer.ts` (jawny `endedAt` = potwierdzenie) | zatwierdzone |
+| 2026-12-09 | T05: `SubjectService.subscribe` + hook `useSubjectList` — widoki współdzielą listę przedmiotów bez biblioteki stanu; `AppServices.now` jako zegar UI | zatwierdzone |
+| 2026-12-09 | T05: błąd zapisu w UI → wspólny komunikat `role="alert"`; komendy kontrolne `Select-String` pomijają `*.test.*` | zatwierdzone |
