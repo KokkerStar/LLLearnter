@@ -1,0 +1,285 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createAppServices, type AppServices } from '../../app/index.ts';
+import { createMemoryRepositories, type Repositories } from '../../storage/index.ts';
+import { App } from '../App.tsx';
+import { toDateTimeLocalValue } from '../format.ts';
+
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+async function renderApp(
+  seed?: (ctx: {
+    repos: Repositories;
+    services: AppServices;
+    getClock: () => number;
+  }) => Promise<void>,
+) {
+  let clock = Date.UTC(2026, 5, 14, 12, 0);
+  let seq = 0;
+  const repos = createMemoryRepositories();
+  const services = createAppServices({
+    repos,
+    now: () => clock,
+    newId: () => `id-${++seq}`,
+  });
+
+  const getClock = () => clock;
+  const advance = (ms: number) => {
+    clock += ms;
+  };
+
+  if (seed) {
+    await seed({ repos, services, getClock });
+  }
+
+  render(<App services={services} />);
+
+  return {
+    repos,
+    services,
+    getClock,
+    advance,
+    user: userEvent.setup(),
+  };
+}
+
+describe('TimerPanel', () => {
+  it('W1: shows guidance message without Start button when there are no active subjects', async () => {
+    await renderApp();
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    expect(
+      await within(timerRegion).findByText('Dodaj przedmiot, aby rozpocząć sesję.'),
+    ).toBeTruthy();
+    expect(within(timerRegion).queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
+  it('W2: starts a timer for selected subject and saves active session in repo', async () => {
+    const { repos, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const select = await within(timerRegion).findByLabelText('Przedmiot');
+    await user.selectOptions(select, 'id-2');
+    await user.click(within(timerRegion).getByRole('button', { name: 'Start' }));
+
+    expect(await within(timerRegion).findByText('Fizyka')).toBeTruthy();
+    expect(within(timerRegion).getByText('0:00:00')).toBeTruthy();
+    expect(within(timerRegion).getByRole('button', { name: 'Pauza' })).toBeTruthy();
+    expect(within(timerRegion).getByRole('button', { name: 'Stop' })).toBeTruthy();
+
+    const active = await repos.sessions.getActive();
+    expect(active?.subjectId).toBe('id-2');
+    expect(active?.endedAt).toBeUndefined();
+  });
+
+  it('W3: restores running and paused active sessions from repo on mount', async () => {
+    await renderApp(async ({ repos, services, getClock }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      await repos.sessions.save({
+        id: 'ses-run',
+        subjectId: 'id-1',
+        startedAt: getClock() - 65_000,
+        pausedMs: 0,
+        source: 'timer',
+      });
+    });
+
+    const runningRegion = screen.getByRole('region', { name: 'Sesja' });
+    expect(await within(runningRegion).findByText('0:01:05')).toBeTruthy();
+    expect(within(runningRegion).getByRole('button', { name: 'Pauza' })).toBeTruthy();
+
+    cleanup();
+
+    await renderApp(async ({ repos, services, getClock }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      await repos.sessions.save({
+        id: 'ses-paused',
+        subjectId: 'id-1',
+        startedAt: getClock() - 75_000,
+        pausedAt: getClock() - 10_000,
+        pausedMs: 0,
+        source: 'timer',
+      });
+    });
+
+    const pausedRegion = screen.getByRole('region', { name: 'Sesja' });
+    expect(await within(pausedRegion).findByText('0:01:05')).toBeTruthy();
+    expect(within(pausedRegion).getByText('Pauza')).toBeTruthy();
+    expect(within(pausedRegion).getByRole('button', { name: 'Wznów' })).toBeTruthy();
+  });
+
+  it('W4: pauses and resumes active session and updates pausedAt in repo', async () => {
+    const { repos, advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+
+    advance(10_000);
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Pauza' }));
+
+    expect(await within(timerRegion).findByRole('button', { name: 'Wznów' })).toBeTruthy();
+    const pausedActive = await repos.sessions.getActive();
+    expect(pausedActive?.pausedAt).toBeDefined();
+
+    advance(5_000);
+    await user.click(within(timerRegion).getByRole('button', { name: 'Wznów' }));
+
+    expect(await within(timerRegion).findByRole('button', { name: 'Pauza' })).toBeTruthy();
+    const resumedActive = await repos.sessions.getActive();
+    expect(resumedActive).toBeDefined();
+    expect(resumedActive && 'pausedAt' in resumedActive).toBe(false);
+  });
+
+  it('W5: stops a short session, returns to idle, and persists endedAt', async () => {
+    const { repos, getClock, advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    advance(30 * MIN);
+    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+
+    expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();
+    expect(await repos.sessions.getActive()).toBeUndefined();
+    const all = await repos.sessions.listAll();
+    expect(all).toHaveLength(1);
+    expect(all[0]?.endedAt).toBe(getClock());
+  });
+
+  it('W6: shows confirmation for 13h session supporting both Cancel and Save All', async () => {
+    const { repos, getClock, advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    advance(13 * HOUR);
+    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+
+    expect(
+      await within(timerRegion).findByText(
+        'Sesja trwa ponad 12 h (13:00:00). Zapisz cały czas albo ustaw godzinę końca.',
+      ),
+    ).toBeTruthy();
+
+    // Cancel keeps session running
+    await user.click(within(timerRegion).getByRole('button', { name: 'Anuluj' }));
+    expect(await within(timerRegion).findByRole('button', { name: 'Pauza' })).toBeTruthy();
+    expect(await repos.sessions.getActive()).toBeDefined();
+
+    // Confirm Save All stops with endedAt = now()
+    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Zapisz całość' }));
+
+    expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();
+    const all = await repos.sessions.listAll();
+    expect(all[0]?.endedAt).toBe(getClock());
+  });
+
+  it('W7: validates custom end time in confirmation panel and saves valid end time', async () => {
+    const { repos, getClock, advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const startedAt = getClock();
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    advance(13 * HOUR);
+    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+
+    const endInput = await within(timerRegion).findByLabelText('Koniec sesji');
+
+    // End before start → endInvalid error, session stays active
+    const invalidEndValue = toDateTimeLocalValue(startedAt - HOUR);
+    fireEvent.change(endInput, { target: { value: invalidEndValue } });
+    await user.click(within(timerRegion).getByRole('button', { name: 'Zapisz z tym końcem' }));
+
+    expect(
+      await within(timerRegion).findByText('Koniec musi być po starcie i nie później niż teraz.'),
+    ).toBeTruthy();
+    expect(await repos.sessions.getActive()).toBeDefined();
+
+    // Valid custom end = start + 2h
+    const validEndValue = toDateTimeLocalValue(startedAt + 2 * HOUR);
+    fireEvent.change(endInput, { target: { value: validEndValue } });
+    await user.click(within(timerRegion).getByRole('button', { name: 'Zapisz z tym końcem' }));
+
+    expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();
+    const all = await repos.sessions.listAll();
+    expect(all[0]?.endedAt).toBe(new Date(validEndValue).getTime());
+  });
+
+  it('W8: shows newly added subject from SubjectsPage in TimerPanel select without reload', async () => {
+    const { user } = await renderApp();
+
+    const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+
+    await within(subjectsRegion).findByText(
+      'Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.',
+    );
+
+    await user.type(within(subjectsRegion).getByLabelText('Nazwa'), 'Biologia');
+    await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
+
+    expect(await within(timerRegion).findByRole('option', { name: 'Biologia' })).toBeTruthy();
+  });
+
+  it('W9: updates running clock display on interval tick', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+    const { advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+
+    expect(await within(timerRegion).findByText('0:00:00')).toBeTruthy();
+
+    advance(3_000);
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+
+    expect(within(timerRegion).getByText('0:00:03')).toBeTruthy();
+  });
+
+  it('W10: shows save error in timer panel when starting fails and keeps Start available', async () => {
+    const { repos, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const startButton = await within(timerRegion).findByRole('button', { name: 'Start' });
+    vi.spyOn(repos.sessions, 'save').mockRejectedValueOnce(new Error('db'));
+
+    await user.click(startButton);
+
+    expect(
+      await within(timerRegion).findByText('Nie udało się zapisać zmian. Spróbuj ponownie.'),
+    ).toBeTruthy();
+    expect(within(timerRegion).getByRole('button', { name: 'Start' })).toBeTruthy();
+    expect(await repos.sessions.getActive()).toBeUndefined();
+  });
+});
