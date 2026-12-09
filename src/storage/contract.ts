@@ -233,5 +233,64 @@ export function runRepositoryContract(name: string, create: () => Promise<Reposi
       expect((await repos.subjects.get('sub-iso'))?.name).toBe('Original Subject');
       expect((await repos.sessions.get('ses-iso'))?.note).toBe('Original Note');
     });
+
+    it('S11: replaces all subjects and sessions atomically', async () => {
+      const subjectX = subject({ id: 'sub-x', name: 'X' });
+      const activeSession = session({ id: 'ses-active', subjectId: 'sub-x', startedAt: 1_000 });
+      await repos.subjects.save(subjectX);
+      await repos.sessions.save(activeSession);
+
+      const subjectY = subject({ id: 'sub-y', name: 'Y', createdAt: 2_000 });
+      const finishedSession = session({
+        id: 'ses-2',
+        subjectId: 'sub-y',
+        startedAt: 5_000,
+        endedAt: 8_000,
+      });
+
+      await repos.replaceAll({ subjects: [subjectY], sessions: [finishedSession] });
+
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([subjectY]);
+      expect(await repos.sessions.listAll()).toEqual([finishedSession]);
+      expect(await repos.sessions.getActive()).toBeUndefined();
+    });
+
+    it('S12: clears all subjects and sessions when replaceAll receives empty arrays', async () => {
+      await repos.subjects.save(subject({ id: 'sub-1' }));
+      await repos.sessions.save(session({ id: 'ses-1', endedAt: 20_000 }));
+
+      await repos.replaceAll({ subjects: [], sessions: [] });
+
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([]);
+      expect(await repos.sessions.listAll()).toEqual([]);
+      expect(await repos.sessions.getActive()).toBeUndefined();
+    });
+
+    it('S13: rejects and preserves previous data when replaceAll receives a session without id', async () => {
+      const prevSubject = subject({ id: 'sub-prev', name: 'Previous' });
+      const prevSession = session({
+        id: 'ses-prev',
+        subjectId: 'sub-prev',
+        startedAt: 1_000,
+        endedAt: 2_000,
+      });
+      await repos.subjects.save(prevSubject);
+      await repos.sessions.save(prevSession);
+
+      const badSession: StudySession = {
+        ...session({ id: 'ses-bad', subjectId: 'sub-new', startedAt: 3_000, endedAt: 4_000 }),
+        id: undefined as unknown as string,
+      };
+
+      await expect(
+        repos.replaceAll({
+          subjects: [subject({ id: 'sub-new', name: 'New' })],
+          sessions: [badSession],
+        }),
+      ).rejects.toThrow();
+
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([prevSubject]);
+      expect(await repos.sessions.listAll()).toEqual([prevSession]);
+    });
   });
 }

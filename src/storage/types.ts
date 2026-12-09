@@ -28,5 +28,7 @@ export interface SessionRepository {
 export type Repositories = {
   subjects: SubjectRepository;
   sessions: SessionRepository;
+  /** Removes all subjects and sessions and saves the given ones atomically. On error, rejects and keeps previous data. */
+  replaceAll(data: { subjects: Subject[]; sessions: StudySession[] }): Promise<void>;
   close(): void;
 };
