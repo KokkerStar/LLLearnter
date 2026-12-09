@@ -1,6 +1,6 @@
 # T06 — Widok heatmapy aktywności
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -17,7 +17,7 @@ Użytkownik widzi mapę aktywności z ostatnich 53 tygodni (kolumna = tydzień o
 
 ## Kroki
 
-Plan wdrożenia: `T06-heatmap.plan.md` (Architekt dopisze go po akceptacji). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T06-heatmap.plan.md`](T06-heatmap.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 

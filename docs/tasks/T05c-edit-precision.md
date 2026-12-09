@@ -1,6 +1,6 @@
 # T05c — Edycja sesji zachowuje sekundy
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
