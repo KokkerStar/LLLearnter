@@ -1,6 +1,6 @@
 # T08 — PWA: instalacja i działanie offline
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -14,6 +14,10 @@ Aplikacja po `npm run build` i `npm run preview` daje się zainstalować w Chrom
 - Biblioteka: [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) 2.x (wspiera Vite 7), tryb `generateSW` (Workbox). Sprawdzone prototypem przez Architekta: z istniejącym nadpisaniem `rollup` → `@rollup/wasm-node` instalacja nie dodaje modułów `.node`, `build` generuje `sw.js` i `manifest.webmanifest`, a przeładowanie offline w Chromium pokazuje wszystkie sekcje.
 - Ikony są już w repo: `public/icons/` (dodane przez Architekta razem z tą specyfikacją).
 - Decyzje tego zadania: `PLAN.md` → „Decyzje”, wiersze T08.
+
+## Kroki
+
+Plan wdrożenia krok po kroku (komendy, commity): [`T08-pwa.plan.md`](T08-pwa.plan.md). Każdy krok kończy się sprawdzalnym warunkiem z planu.
 
 ## Kontrakty
 
