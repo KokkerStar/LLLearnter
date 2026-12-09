@@ -1,6 +1,6 @@
 # T07 — Widok podsumowań czasu nauki
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ Użytkownik widzi łączny czas nauki dziś, w ostatnich 7 dniach, w ostatnich 3
 
 ## Kroki
 
-Plan wdrożenia: `T07-summary.plan.md` (Architekt dopisze go po akceptacji). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T07-summary.plan.md`](T07-summary.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
