@@ -1,48 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Subject, SubjectErrors, SubjectInput } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
 import { SubjectForm } from './SubjectForm.tsx';
+import { useSubjectList } from './useSubjectList.ts';
 
 const NAME_TAKEN_MESSAGE = 'Masz już aktywny przedmiot o tej nazwie.';
+const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 
 export function SubjectsPage() {
   const { subjects: subjectService } = useAppServices();
+  const { subjects, loaded } = useSubjectList();
 
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showArchive, setShowArchive] = useState(false);
   const [restoreErrors, setRestoreErrors] = useState<Record<string, string>>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  const mountedRef = useRef(true);
-  const requestSeqRef = useRef(0);
   const pendingFocusIdRef = useRef<string | null>(null);
   const editButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-
-  const refreshSubjects = useCallback(async () => {
-    const seq = ++requestSeqRef.current;
-    const list = await subjectService.list({ includeArchived: true });
-    if (mountedRef.current && seq === requestSeqRef.current) {
-      setSubjects(list);
-      setLoaded(true);
-    }
-  }, [subjectService]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    const seq = ++requestSeqRef.current;
-
-    void subjectService.list({ includeArchived: true }).then((list) => {
-      if (mountedRef.current && seq === requestSeqRef.current) {
-        setSubjects(list);
-        setLoaded(true);
-      }
-    });
-
-    return () => {
-      mountedRef.current = false;
-    };
-  }, [subjectService]);
 
   useEffect(() => {
     if (editingId === null && pendingFocusIdRef.current !== null) {
@@ -63,25 +38,35 @@ export function SubjectsPage() {
   }
 
   async function handleCreate(input: SubjectInput): Promise<SubjectErrors> {
-    const result = await subjectService.create(input);
-    if (!result.ok) {
-      return result.errors;
+    try {
+      const result = await subjectService.create(input);
+      if (!result.ok) {
+        return result.errors;
+      }
+      setSaveError(null);
+      setRestoreErrors({});
+      return {};
+    } catch {
+      setSaveError(SAVE_ERROR_MESSAGE);
+      return {};
     }
-    setRestoreErrors({});
-    await refreshSubjects();
-    return {};
   }
 
   async function handleUpdate(id: string, input: SubjectInput): Promise<SubjectErrors> {
-    const result = await subjectService.update(id, input);
-    if (!result.ok) {
-      return result.errors;
+    try {
+      const result = await subjectService.update(id, input);
+      if (!result.ok) {
+        return result.errors;
+      }
+      setSaveError(null);
+      pendingFocusIdRef.current = id;
+      setEditingId(null);
+      setRestoreErrors({});
+      return {};
+    } catch {
+      setSaveError(SAVE_ERROR_MESSAGE);
+      return {};
     }
-    pendingFocusIdRef.current = id;
-    setEditingId(null);
-    setRestoreErrors({});
-    await refreshSubjects();
-    return {};
   }
 
   function handleCancelEdit(id: string) {
@@ -90,26 +75,34 @@ export function SubjectsPage() {
   }
 
   async function handleArchive(id: string) {
-    await subjectService.archive(id);
-    if (editingId === id) {
-      setEditingId(null);
+    try {
+      await subjectService.archive(id);
+      setSaveError(null);
+      if (editingId === id) {
+        setEditingId(null);
+      }
+      setRestoreErrors({});
+    } catch {
+      setSaveError(SAVE_ERROR_MESSAGE);
     }
-    setRestoreErrors({});
-    await refreshSubjects();
   }
 
   async function handleRestore(id: string) {
-    const result = await subjectService.restore(id);
-    if (!result.ok) {
-      setRestoreErrors((prev) => ({ ...prev, [id]: NAME_TAKEN_MESSAGE }));
-      return;
+    try {
+      const result = await subjectService.restore(id);
+      if (!result.ok) {
+        setRestoreErrors((prev) => ({ ...prev, [id]: NAME_TAKEN_MESSAGE }));
+        return;
+      }
+      setSaveError(null);
+      setRestoreErrors((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    } catch {
+      setSaveError(SAVE_ERROR_MESSAGE);
     }
-    setRestoreErrors((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-    await refreshSubjects();
   }
 
   return (
@@ -124,6 +117,12 @@ export function SubjectsPage() {
         resetOnSuccess
         onSubmit={handleCreate}
       />
+
+      {saveError ? (
+        <p className="app-alert" role="alert">
+          {saveError}
+        </p>
+      ) : null}
 
       {loaded && activeSubjects.length === 0 ? (
         <p className="empty-state">Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.</p>

@@ -179,4 +179,18 @@ describe('SubjectsPage', () => {
       consoleErrorSpy.mockRestore();
     }
   });
+
+  it('W10: shows save error in subjects page when archiving fails and keeps subject active', async () => {
+    const { repos, user } = await renderApp(async (services) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    await screen.findByRole('button', { name: 'Archiwizuj: Matematyka' });
+    vi.spyOn(repos.subjects, 'save').mockRejectedValueOnce(new Error('db'));
+
+    await user.click(screen.getByRole('button', { name: 'Archiwizuj: Matematyka' }));
+
+    expect(await screen.findByText('Nie udało się zapisać zmian. Spróbuj ponownie.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edytuj: Matematyka' })).toBeTruthy();
+  });
 });
