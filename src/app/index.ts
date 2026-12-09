@@ -1,4 +1,5 @@
 import { createActivityService, type ActivityService } from './activity.ts';
+import { createBackupService, type BackupService } from './backup.ts';
 import { createChangeEmitter } from './events.ts';
 import { createGoalsService, type GoalsService } from './goals.ts';
 import { createSessionService, type SessionService } from './sessions.ts';
@@ -7,6 +8,7 @@ import { createSummaryService, type SummaryService } from './summary.ts';
 import { createTimerService, type TimerService } from './timer.ts';
 
 export * from './activity.ts';
+export * from './backup.ts';
 export * from './events.ts';
 export * from './goals.ts';
 export * from './sessions.ts';
@@ -22,6 +24,7 @@ export type AppServices = {
   activity: ActivityService;
   summary: SummaryService;
   goals: GoalsService;
+  backup: BackupService;
   now: () => number;
 };
 
@@ -34,6 +37,7 @@ export function createAppServices(deps: AppDeps): AppServices {
     activity: createActivityService(deps, sessionEvents),
     summary: createSummaryService(deps, sessionEvents),
     goals: createGoalsService(deps, sessionEvents),
+    backup: createBackupService(deps),
     now: deps.now,
   };
 }
