@@ -6,10 +6,11 @@ import { useSubjectList } from './useSubjectList.ts';
 
 const NAME_TAKEN_MESSAGE = 'Masz już aktywny przedmiot o tej nazwie.';
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
+const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 
 export function SubjectsPage() {
   const { subjects: subjectService } = useAppServices();
-  const { subjects, loaded } = useSubjectList();
+  const { subjects, loaded, error: loadError } = useSubjectList();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showArchive, setShowArchive] = useState(false);
@@ -118,13 +119,19 @@ export function SubjectsPage() {
         onSubmit={handleCreate}
       />
 
+      {loadError ? (
+        <p className="app-alert" role="alert">
+          {LOAD_ERROR_MESSAGE}
+        </p>
+      ) : null}
+
       {saveError ? (
         <p className="app-alert" role="alert">
           {saveError}
         </p>
       ) : null}
 
-      {loaded && activeSubjects.length === 0 ? (
+      {loaded && !loadError && activeSubjects.length === 0 ? (
         <p className="empty-state">Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.</p>
       ) : null}
 

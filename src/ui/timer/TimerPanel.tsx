@@ -7,14 +7,20 @@ import { useSubjectList } from '../subjects/useSubjectList.ts';
 import { LongSessionConfirm } from './LongSessionConfirm.tsx';
 
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
+const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
+
+function isStaleStateError(error: TimerError): boolean {
+  return error === 'noActive' || error === 'activeExists' || error === 'invalidState';
+}
 
 export function TimerPanel() {
   const { timer, now } = useAppServices();
-  const { subjects, loaded: subjectsLoaded } = useSubjectList();
+  const { subjects, loaded: subjectsLoaded, error: subjectsLoadError } = useSubjectList();
   const selectId = useId();
 
   const [session, setSession] = useState<StudySession | undefined>(undefined);
   const [sessionLoaded, setSessionLoaded] = useState(false);
+  const [sessionLoadError, setSessionLoadError] = useState(false);
   const [selectedSubjectId, setSelectedSubjectId] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,12 +34,21 @@ export function TimerPanel() {
   useEffect(() => {
     let cancelled = false;
 
-    void timer.getActive().then((active) => {
-      if (!cancelled) {
-        setSession(active);
-        setSessionLoaded(true);
-      }
-    });
+    void timer
+      .getActive()
+      .then((active) => {
+        if (!cancelled) {
+          setSession(active);
+          setSessionLoadError(false);
+          setSessionLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSessionLoadError(true);
+          setSessionLoaded(true);
+        }
+      });
 
     return () => {
       cancelled = true;
@@ -69,6 +84,13 @@ export function TimerPanel() {
     ? selectedSubjectId
     : (activeSubjects[0]?.id ?? '');
 
+  async function syncActiveFromService() {
+    const latest = await timer.getActive();
+    setSession(latest);
+    setConfirming(false);
+    setSaveError(null);
+  }
+
   async function runAction(action: () => Promise<void>) {
     if (busyRef.current) {
       return;
@@ -95,6 +117,8 @@ export function TimerPanel() {
         setSaveError(null);
         setConfirming(false);
         setSession(result.session);
+      } else if (isStaleStateError(result.error)) {
+        await syncActiveFromService();
       }
     });
   }
@@ -105,6 +129,8 @@ export function TimerPanel() {
       if (result.ok) {
         setSaveError(null);
         setSession(result.session);
+      } else if (isStaleStateError(result.error)) {
+        await syncActiveFromService();
       }
     });
   }
@@ -115,6 +141,8 @@ export function TimerPanel() {
       if (result.ok) {
         setSaveError(null);
         setSession(result.session);
+      } else if (isStaleStateError(result.error)) {
+        await syncActiveFromService();
       }
     });
   }
@@ -129,6 +157,8 @@ export function TimerPanel() {
       } else if (result.error === 'longSessionNeedsConfirm') {
         setSaveError(null);
         setConfirming(true);
+      } else if (isStaleStateError(result.error)) {
+        await syncActiveFromService();
       }
     });
   }
@@ -147,6 +177,10 @@ export function TimerPanel() {
         setSession(undefined);
         return undefined;
       }
+      if (isStaleStateError(result.error)) {
+        await syncActiveFromService();
+        return undefined;
+      }
       return result.error;
     } catch {
       setSaveError(SAVE_ERROR_MESSAGE);
@@ -157,6 +191,7 @@ export function TimerPanel() {
     }
   }
 
+  const loadError = sessionLoadError || subjectsLoadError;
   const currentNow = now();
   const displayClock = session ? formatClock(effectiveMs(session, currentNow)) : '0:00:00';
 
@@ -166,13 +201,19 @@ export function TimerPanel() {
         Sesja
       </h2>
 
+      {loadError ? (
+        <p className="app-alert" role="alert">
+          {LOAD_ERROR_MESSAGE}
+        </p>
+      ) : null}
+
       {saveError ? (
         <p className="app-alert" role="alert">
           {saveError}
         </p>
       ) : null}
 
-      {sessionLoaded && state === 'idle' ? (
+      {sessionLoaded && !loadError && state === 'idle' ? (
         subjectsLoaded && activeSubjects.length === 0 ? (
           <p className="empty-state">Dodaj przedmiot, aby rozpocząć sesję.</p>
         ) : activeSubjects.length > 0 ? (

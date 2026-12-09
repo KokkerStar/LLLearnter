@@ -282,4 +282,25 @@ describe('TimerPanel', () => {
     expect(within(timerRegion).getByRole('button', { name: 'Start' })).toBeTruthy();
     expect(await repos.sessions.getActive()).toBeUndefined();
   });
+
+  it('W11: refreshes timer panel to idle when active session ended externally before Pause', async () => {
+    const { repos, getClock, advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    const pauseButton = await within(timerRegion).findByRole('button', { name: 'Pauza' });
+
+    const active = await repos.sessions.getActive();
+    expect(active).toBeDefined();
+    if (!active) return;
+
+    advance(10 * MIN);
+    await repos.sessions.save({ ...active, endedAt: getClock() });
+
+    await user.click(pauseButton);
+
+    expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();
+  });
 });
