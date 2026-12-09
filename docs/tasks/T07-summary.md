@@ -1,6 +1,6 @@
 # T07 — Widok podsumowań czasu nauki
 
-**Status:** approved
+**Status:** done (PR #25, review Architekta 2026-12-09)
 
 ## Cel
 

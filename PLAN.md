@@ -93,6 +93,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T06 | Widok heatmapy | T02, T05, T05c |
 | T07 | Widok podsumowań | T02, T05 |
 | T08 | PWA: manifest + service worker (pierwszy krok po MVP) | T07 |
+| T09 | Hosting HTTPS (np. GitHub Pages) — instalacja na telefonie | T08 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -144,3 +145,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T07: podsumowania dziś / 7 / 30 dni (kroczące) / łącznie jako kafelki; podział na przedmioty dla wybranego okresu (domyślnie 7 dni) jako lista z paskami HTML/CSS w kolorze przedmiotu, czasem i udziałem % | zatwierdzone |
 | 2026-12-09 | T07: kolejność i udziały w `domain/breakdown.ts`; strefa przez wspólne `app/timeZone.ts`; zarchiwizowane i nieznane przedmioty widoczne w podziale | zatwierdzone |
 | 2026-12-09 | T07: postęp celu tygodniowego (`weeklyGoalMinutes`) poza T07 — osobne zadanie po MVP („cele”) | zatwierdzone |
+| 2026-12-09 | T08: PWA przez `vite-plugin-pwa` 2.x (dev, `generateSW`, precache całego buildu, `autoUpdate`); SW tylko w buildzie; nazwa w manifeście „LLLearnter”; ikony (motyw siatki heatmapy) dostarcza Architekt w `public/icons/` | zatwierdzone |
+| 2026-12-09 | T08: bez zapasowego generatora ID — SW i `crypto.randomUUID()` wymagają tego samego bezpiecznego kontekstu (HTTPS / `localhost`); używanie na telefonie wymaga hostingu HTTPS (osobna decyzja) | zatwierdzone |
+| 2026-12-09 | T08 obejmuje instalację na komputerze (`localhost`); instalacja na telefonie przez HTTPS jako osobne zadanie T09 (hosting, np. GitHub Pages; sprawdzić ograniczenia prywatnego repo) | zatwierdzone |
