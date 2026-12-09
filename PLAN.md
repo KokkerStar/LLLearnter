@@ -95,6 +95,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T08 | PWA: manifest + service worker (pierwszy krok po MVP) | T07 |
 | T09 | Hosting HTTPS (np. GitHub Pages) — instalacja na telefonie | T08 |
 | T10 | Postęp celu tygodniowego (pierwsze zadanie etapu „cele”) | T07 |
+| T11 | Eksport i import danych (plik JSON): kopia zapasowa i przeniesienie między urządzeniami | T10 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -151,6 +152,7 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T08 obejmuje instalację na komputerze (`localhost`); instalacja na telefonie przez HTTPS jako osobne zadanie T09 (hosting, np. GitHub Pages; sprawdzić ograniczenia prywatnego repo) | zatwierdzone |
 | 2026-12-09 | T09: hosting na GitHub Pages (repo publiczne → plan Free wystarcza) przez GitHub Actions; deploy przy pushu do `main` po `typecheck`, `lint` i testach; baza `/LLLearnter/` tylko w buildzie na Pages | zatwierdzone |
 | 2026-12-09 | T09: dane zostają lokalne na każdym urządzeniu (telefon i komputer osobno); synchronizacja/eksport jako osobne zadania po MVP | zatwierdzone |
-| 2026-12-09 | T10: tydzień celu = tydzień kalendarzowy poniedziałek–niedziela w strefie użytkownika (jak kolumny heatmapy) | propozycja |
-| 2026-12-09 | T10: postęp liczony dla aktywnych przedmiotów z celem; zarchiwizowane bez pozycji celu (ich sesje nadal w sumach); procent bez górnego limitu, pasek do 100% | propozycja |
-| 2026-12-09 | T10: osobna sekcja „Cele tygodniowe” pod timerem, z własnym serwisem `goals` (bez zmian w `SummaryOverview` i typie `Period`); historia poprzednich tygodni i powiadomienia poza T10 | propozycja |
+| 2026-12-09 | T10: tydzień celu = tydzień kalendarzowy poniedziałek–niedziela w strefie użytkownika (jak kolumny heatmapy) | zatwierdzone |
+| 2026-12-09 | T10: postęp liczony dla aktywnych przedmiotów z celem; zarchiwizowane bez pozycji celu (ich sesje nadal w sumach); procent bez górnego limitu, pasek do 100% | zatwierdzone |
+| 2026-12-09 | T10: osobna sekcja „Cele tygodniowe” pod timerem, z własnym serwisem `goals` (bez zmian w `SummaryOverview` i typie `Period`); historia poprzednich tygodni i powiadomienia poza T10 | zatwierdzone |
+| 2026-12-09 | Kolejne zadanie po T10: eksport/import danych do pliku JSON (T11); specyfikację Architekt pisze po merge T10 | zatwierdzone |

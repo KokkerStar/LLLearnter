@@ -1,6 +1,6 @@
 # T10 — Postęp celu tygodniowego
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ Użytkownik widzi, ile minut przepracował w bieżącym tygodniu (poniedziałek�
 
 ## Kroki
 
-Plan wdrożenia krok po kroku: `T10-weekly-goal.plan.md` (Architekt dopisuje po akceptacji). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T10-weekly-goal.plan.md`](T10-weekly-goal.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
@@ -88,7 +88,7 @@ Zmień:
 - [ ] Ręcznie (`npm run dev`, 360 px i desktop): ustawienie celu w przedmiocie dodaje pozycję; timer i ręczna sesja zmieniają postęp bez przeładowania; przekroczenie celu pokazuje „Cel osiągnięty” i pełny pasek; brak poziomego przewijania strony. Wynik opisany w raporcie.
 - [ ] PR zawiera raport w formacie z `AGENTS.md` w opisie PR.
 
-Dane G2/W2: przedmioty A „Matematyka” (cel 120 min) i B „Fizyka” (cel 60 min); sesje A: 30 min `2026-06-14` i 45 min `2026-06-08`; B: 60 min `2026-06-07` (poprzedni tydzień); każda w południe UTC.
+Dane G2/W2: przedmioty A „Matematyka” (cel 120 min) i B „Fizyka” (cel 60 min); sesje A: 30 min `2026-06-14` i 45 min `2026-06-08`; B: 60 min `2026-06-07` (poprzedni tydzień); każda zaczyna się o 10:00 UTC (przed `clock`).
 
 | ID | Warstwa | Przypadek | Oczekiwany wynik |
 | -- | ------- | --------- | ---------------- |
@@ -104,7 +104,7 @@ Dane G2/W2: przedmioty A „Matematyka” (cel 120 min) i B „Fizyka” (cel 60
 | G5 | app | `createAppServices`: listener `goals.subscribe`; `timer.start` → `timer.stop`; `sessions.add` | listener wywołany po każdym zapisie |
 | W1 | ui | przedmiot bez celu, brak sesji | „Ustaw cel tygodniowy przy przedmiocie, aby śledzić postęp.”; „Tydzień 08.06.2026–14.06.2026” |
 | W2 | ui | dane G2/W2 | Matematyka „1 h 15 min / 2 h”, „63%”, `aria-valuenow="63"`; potem Fizyka „0 min / 1 h”, „0%” |
-| W3 | ui | A cel 60, 90 min w tym tygodniu | „150%”, „Cel osiągnięty”, `aria-valuenow="100"` |
+| W3 | ui | A cel 60, sesja 90 min od `Date.UTC(2026, 5, 14, 10, 0)` | „150%”, „Cel osiągnięty”, `aria-valuenow="100"` |
 | W4 | ui | zarchiwizowany przedmiot z celem i sesją | brak pozycji tego przedmiotu |
 | W5 | ui | A cel 120 bez sesji; start w `TimerPanel` dla A, +45 min, stop (całe `App`) | Matematyka „45 min / 2 h” bez przeładowania |
 | W6 | ui | `services.subjects.update` ustawia cel 30 min przedmiotowi bez celu | nowa pozycja bez przeładowania |
