@@ -1,0 +1,106 @@
+# PLAN.md — Study Tracker, MVP (Etap 1)
+
+Jedno źródło prawdy dla zakresu, modelu danych, stacku i decyzji. Status każdej sekcji: **[zatwierdzone]** albo **[propozycja]** (czeka na akceptację Dawida).
+
+## Zakres MVP [zatwierdzone]
+
+1. Przedmioty: dodawanie, lista, edycja nazwy/koloru/celu godzinowego, archiwizacja.
+2. Timer sesji dla przedmiotu: start / pauza / wznów / stop; ręczne dodanie i korekta sesji.
+3. Heatmapa dziennej aktywności (minuty/dzień, skala intensywności).
+4. Podsumowania: dziś / 7 dni / 30 dni / łącznie, podział na przedmioty.
+5. Trwały zapis danych.
+
+Poza MVP (architektura ma je umożliwić bez przebudowy): cele i powiadomienia, statystyki zaawansowane, konto i synchronizacja, eksport danych.
+
+## Stack [propozycja]
+
+- Web SPA: **React + TypeScript (strict) + Vite**.
+- Storage: **lokalnie w IndexedDB** (biblioteka `idb` albo Dexie — wybór w T03), za interfejsami repozytoriów; backend/sync w późniejszym etapie jako kolejna implementacja tych samych interfejsów.
+- Testy: **Vitest** (domena + repozytoria), React Testing Library (komponenty).
+- Lint/format: ESLint + Prettier.
+- Daty: czyste funkcje na timestampach + `Intl`; biblioteka dat (np. `date-fns` + `date-fns-tz`) tylko jeśli T02 pokaże potrzebę.
+
+## Architektura [propozycja]
+
+```
+src/
+  domain/        # typy, reguły, agregacje — czyste funkcje, zero zależności od UI/storage
+  storage/       # interfejsy repozytoriów + implementacje (IndexedDB, in-memory do testów)
+  app/           # use-case'y łączące domenę i storage (np. startSession, archiveSubject)
+  ui/            # komponenty React, korzystają tylko z app/ i typów domain/
+```
+
+Kierunek zależności: `ui → app → domain`, `app → storage (interfejsy)`. `domain` nie importuje niczego z pozostałych warstw.
+
+## Model danych [propozycja]
+
+```ts
+type Subject = {
+  id: string;            // UUID
+  name: string;          // niepusty, unikalny wśród aktywnych
+  color: string;         // hex #RRGGBB
+  weeklyGoalMinutes?: number;
+  archivedAt?: number;   // epoch ms; obecne = zarchiwizowany
+  createdAt: number;
+};
+
+type StudySession = {
+  id: string;
+  subjectId: string;
+  startedAt: number;     // epoch ms (UTC)
+  endedAt?: number;      // brak = sesja trwa
+  pausedMs: number;      // suma pauz
+  pausedAt?: number;     // obecne = aktualnie w pauzie
+  source: 'timer' | 'manual';
+  note?: string;
+};
+
+type DailySummary = {    // wyliczane, nie zapisywane
+  date: string;          // 'YYYY-MM-DD' w lokalnej strefie użytkownika
+  totalMinutes: number;
+  bySubject: Record<string, number>; // subjectId → minuty
+};
+```
+
+Czas efektywny sesji = `endedAt − startedAt − pausedMs`. Przechowujemy instanty UTC; dzień liczymy przy agregacji w strefie użytkownika.
+
+## Przypadki brzegowe [propozycja]
+
+- **Pusty stan** — każdy widok ma zdefiniowany ekran bez danych; agregacje zwracają zera, nie `undefined`.
+- **Dzień z 0 minut** — heatmapa i podsumowania zawierają każdy dzień zakresu, także z `totalMinutes: 0`.
+- **Granica dnia / strefa czasowa** — sesja przechodząca przez północ dzielona proporcjonalnie na dni lokalne; dni liczone przez `Intl` w bieżącej strefie (obsługa DST: doba 23/25 h).
+- **Usunięcie przedmiotu z sesjami** — domyślnie archiwizacja (sesje zostają w statystykach). Twarde usunięcie: tylko z potwierdzeniem i kaskadowo usuwa sesje.
+- **Bardzo długa sesja** — jedna aktywna sesja naraz; sesja > 12 h przy stopie wymaga potwierdzenia/korekty czasu końca; timer odtwarza stan po przeładowaniu strony z `startedAt`/`pausedAt`.
+- **Ręczna sesja** — `endedAt > startedAt`, brak nakładania się z innymi sesjami tego samego przedmiotu.
+
+## Etapy i zadania [propozycja]
+
+| ID  | Zadanie | Zależy od |
+| --- | ------- | --------- |
+| T01 | Szkielet projektu (Vite + React + TS + Vitest + ESLint) | akceptacja stacku |
+| T02 | Domena: typy + agregacje (dzień lokalny, `DailySummary`, podsumowania okresów, heatmapa, streak) z testami przypadków brzegowych | T01 |
+| T03 | Storage: interfejsy repozytoriów + implementacja in-memory + IndexedDB | T02 |
+| T04 | Use-case'y przedmiotów + UI CRUD przedmiotów | T03 |
+| T05 | Timer sesji (start/pauza/stop, odtwarzanie po reload) + ręczne sesje | T04 |
+| T06 | Widok heatmapy | T02, T05 |
+| T07 | Widok podsumowań | T02, T05 |
+
+Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
+
+## Skille kandydaci
+
+Wynik `find-skills` (skills.sh, 2026-12-09). Instalacja po akceptacji stacku przez Dawida.
+
+| Skill | Instalacje | Po co |
+| ----- | ---------- | ----- |
+| `mattpocock/skills@tdd` | 1.3M | pętla red-green-refactor dla domeny (T02) |
+| `vercel-labs/agent-skills@vercel-react-best-practices` | 973K | wzorce i wydajność React (T04+) |
+| `anthropics/skills@frontend-design` | 1.2M | spójny wygląd UI (T04+) |
+| `anthropics/skills@webapp-testing` | — (oficjalne źródło) | testy aplikacji webowej w przeglądarce |
+
+## Decyzje
+
+| Data | Decyzja | Status |
+| ---- | ------- | ------ |
+| 2026-12-09 | Role Architekt/Budowniczy/Dawid i formaty pracy wg `AGENTS.md` | zatwierdzone |
+| 2026-12-09 | Skille `writing-for-agents` i `find-skills` w `.claude/skills/` | zatwierdzone |
