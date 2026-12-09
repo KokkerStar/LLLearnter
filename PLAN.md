@@ -17,7 +17,7 @@ Pierwszy krok po MVP: PWA (instalowalność, offline). Później (architektura m
 
 - Web SPA: **React + TypeScript (strict) + Vite**, responsywna. Wersje przypięte (T01): Vite 7.x z `rollup` nadpisanym na `@rollup/wasm-node` (Windows Application Control blokuje natywne moduły `.node`), TypeScript 6.0.x (zakres wspierany przez `typescript-eslint`). Podbicie do Vite 8 / TS 7 — osobne zadanie, gdy blokada i wsparcie na to pozwolą.
 - Node.js **26 LTS** (`.nvmrc`), instalowany przez `fnm`.
-- Storage: **lokalnie w IndexedDB** (biblioteka `idb` albo Dexie — wybór w T03), za interfejsami repozytoriów; backend/sync w późniejszym etapie jako kolejna implementacja tych samych interfejsów.
+- Storage: **lokalnie w IndexedDB** (biblioteka `idb`; testy z `fake-indexeddb`), za interfejsami repozytoriów; backend/sync w późniejszym etapie jako kolejna implementacja tych samych interfejsów.
 - Testy: **Vitest** (domena + repozytoria), React Testing Library (komponenty).
 - Lint/format: ESLint + Prettier.
 - Daty: `date-fns` + `@date-fns/tz` (strefy czasowe, DST).
@@ -120,4 +120,5 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | Skill `writing-plans` dla Architekta; plan wdrożenia w `docs/tasks/TNN-<slug>.plan.md` obok specyfikacji | zatwierdzone |
 | 2026-12-09 | Node 26 LTS przez `fnm`; Budowniczy na Windows + PowerShell 5.1; LF w repo | zatwierdzone |
 | 2026-12-09 | `DailySummary` w ms (`totalMs`, `bySubjectMs`), minuty tylko w UI; daty przez `date-fns` + `@date-fns/tz`; funkcje domeny dostają `now` i `timeZone` w argumentach | zatwierdzone |
+| 2026-12-09 | Storage: `idb` (cienka nakładka na IndexedDB) zamiast Dexie; testy kontraktowe wspólne dla in-memory i IndexedDB (`fake-indexeddb`) | zatwierdzone |
 | 2026-12-09 | T01: Vite 7 + `@rollup/wasm-node` (Windows Application Control), TypeScript ~6.0 (`typescript-eslint`) | zatwierdzone |
