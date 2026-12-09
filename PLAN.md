@@ -141,3 +141,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T06: w tym samym widoku obecna i najdłuższa seria (z całej historii), aktywne dni i łączny czas (z zakresu mapy) | zatwierdzone |
 | 2026-12-09 | T06: strefa użytkownika jako `AppDeps.timeZone?: () => string` (domyślnie strefa przeglądarki z `Intl`); typ widoku `HeatmapColumn` w `domain/calendar.ts` | zatwierdzone |
 | 2026-12-09 | T06 (MVP): szczegóły dnia na telefonie tylko w liczbach nad mapą i w tekście komórek (bez akcji po dotknięciu); mapa nie odświeża się sama o północy, tylko przy zmianie sesji | zatwierdzone |
+| 2026-12-09 | T07: podsumowania dziś / 7 / 30 dni (kroczące) / łącznie jako kafelki; podział na przedmioty dla wybranego okresu (domyślnie 7 dni) jako lista z paskami HTML/CSS w kolorze przedmiotu, czasem i udziałem % | propozycja |
+| 2026-12-09 | T07: kolejność i udziały w `domain/breakdown.ts`; strefa przez wspólne `app/timeZone.ts`; zarchiwizowane i nieznane przedmioty widoczne w podziale | propozycja |
+| 2026-12-09 | T07: postęp celu tygodniowego (`weeklyGoalMinutes`) poza T07 — osobne zadanie po MVP („cele”) | propozycja |
