@@ -71,7 +71,9 @@ Kandydaci na później: [`PLAN.md`](PLAN.md#skille-kandydaci).
 
 ## Środowisko
 
-Node.js w wersji z `.nvmrc`, zarządzany przez `fnm` (instrukcja: `docs/tasks/T01-scaffold.md`, krok 0). Komendy projektu: skrypty w `package.json`.
+- Budowniczy: Windows + PowerShell 5.1. Komendy w specyfikacjach piszemy w składni PowerShell 5.1: jedna komenda na linię albo separator `;`, pliki tekstowe przez edytor lub `Set-Content -Encoding ascii`/`utf8`.
+- Końce linii: LF, wymuszone przez `.gitattributes`.
+- Node.js w wersji z `.nvmrc`, zarządzany przez `fnm` (instalacja: `docs/tasks/T01-scaffold.md`, krok 0). Komendy projektu: skrypty w `package.json`; skrypty npm piszemy przenośnie (npm na Windows uruchamia je w `cmd.exe`: bez `rm -rf`, `export`, `cp`).
 
 ## Zasady jakości
 
