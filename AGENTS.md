@@ -64,7 +64,7 @@ Skille projektu leżą w `.claude/skills/`. Kto, kiedy i po co:
 
 Dopasowanie do naszego workflow:
 
-- **writing-plans** — wynik zawsze trafia do `docs/tasks/TNN-<slug>.md` w formacie specyfikacji (niżej). Kod w specyfikacji: sygnatury, typy i przypadki testowe; implementację pisze Budowniczy. Odwołania skilla do `superpowers:*` i `docs/superpowers/plans/` pomijamy.
+- **writing-plans** — specyfikacja w `docs/tasks/TNN-<slug>.md` (format niżej); plan wdrożenia krok po kroku, gdy zadanie go potrzebuje, w `docs/tasks/TNN-<slug>.plan.md` (wskaźnik w sekcji „Kroki” specyfikacji). Kod w specyfikacji: sygnatury, typy i przypadki testowe; implementację pisze Budowniczy. Odwołania skilla do `superpowers:*` i `docs/superpowers/plans/` pomijamy.
 - **vercel-react-best-practices** — stosuj reguły dla React SPA; reguły Next.js / server (`server-*`, RSC) pomijamy.
 - **frontend-design** — MVP: prosty, czytelny, responsywny UI (telefon + desktop); jeden spójny motyw, bez dodatkowych bibliotek UI bez decyzji w `PLAN.md`.
 - **find-skills** — `npx skills find <zapytanie>` i [skills.sh](https://skills.sh/). Rekomenduj skille z 1K+ instalacji z zaufanych źródeł; znaleziony skill wpisz w sekcji „Kontekst” zadania. Dodanie skilla do repo wymaga akceptacji Dawida i wpisu w tabeli powyżej.
