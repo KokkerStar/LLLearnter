@@ -21,5 +21,7 @@ export function subjectBreakdown(bySubjectMs: Record<string, number>): SubjectSh
       ms,
       share: ms / totalMs,
     }))
-    .sort((a, b) => b.ms - a.ms || (a.subjectId < b.subjectId ? -1 : a.subjectId > b.subjectId ? 1 : 0));
+    .sort(
+      (a, b) => b.ms - a.ms || (a.subjectId < b.subjectId ? -1 : a.subjectId > b.subjectId ? 1 : 0),
+    );
 }
