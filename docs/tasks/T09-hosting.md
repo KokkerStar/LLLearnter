@@ -1,6 +1,6 @@
 # T09 — Hosting HTTPS na GitHub Pages
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -14,6 +14,10 @@ Każdy push do `main` buduje aplikację i publikuje ją pod `https://kokkerstar.
 - PWA i konfiguracja `vite-plugin-pwa`: `docs/tasks/T08-pwa.md`.
 - Dane zostają w IndexedDB przeglądarki, osobno dla każdego urządzenia i adresu: telefon i `localhost` mają oddzielne dane (synchronizacja i eksport: `PLAN.md` → „Zakres MVP”, „Później”).
 - Decyzje tego zadania: `PLAN.md` → „Decyzje”, wiersze T09.
+
+## Kroki
+
+Plan wdrożenia krok po kroku (komendy, commity): [`T09-hosting.plan.md`](T09-hosting.plan.md).
 
 ## Kontrakty
 

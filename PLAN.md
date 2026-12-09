@@ -148,6 +148,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T08: PWA przez `vite-plugin-pwa` 2.x (dev, `generateSW`, precache całego buildu, `autoUpdate`); SW tylko w buildzie; nazwa w manifeście „LLLearnter”; ikony (motyw siatki heatmapy) dostarcza Architekt w `public/icons/` | zatwierdzone |
 | 2026-12-09 | T08: bez zapasowego generatora ID — SW i `crypto.randomUUID()` wymagają tego samego bezpiecznego kontekstu (HTTPS / `localhost`); używanie na telefonie wymaga hostingu HTTPS (osobna decyzja) | zatwierdzone |
 | 2026-12-09 | T08 obejmuje instalację na komputerze (`localhost`); instalacja na telefonie przez HTTPS jako osobne zadanie T09 (hosting, np. GitHub Pages; sprawdzić ograniczenia prywatnego repo) | zatwierdzone |
-| 2026-12-09 | T09: hosting na GitHub Pages (repo publiczne → plan Free wystarcza) przez GitHub Actions; deploy przy pushu do `main` po `typecheck`, `lint` i testach; baza `/LLLearnter/` tylko w buildzie na Pages | propozycja |
-| 2026-12-09 | T09: dane zostają lokalne na każdym urządzeniu (telefon i komputer osobno); synchronizacja/eksport jako osobne zadania po MVP | propozycja |
+| 2026-12-09 | T09: hosting na GitHub Pages (repo publiczne → plan Free wystarcza) przez GitHub Actions; deploy przy pushu do `main` po `typecheck`, `lint` i testach; baza `/LLLearnter/` tylko w buildzie na Pages | zatwierdzone |
+| 2026-12-09 | T09: dane zostają lokalne na każdym urządzeniu (telefon i komputer osobno); synchronizacja/eksport jako osobne zadania po MVP | zatwierdzone |
 
