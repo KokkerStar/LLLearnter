@@ -21,6 +21,7 @@ type SubjectFormProps = {
   submitLabel: string;
   resetOnSuccess?: boolean;
   autoFocusName?: boolean;
+  inline?: boolean;
   onSubmit: (input: SubjectInput) => Promise<SubjectErrors>;
   onCancel?: () => void;
 };
@@ -31,6 +32,7 @@ export function SubjectForm({
   submitLabel,
   resetOnSuccess = false,
   autoFocusName = false,
+  inline = false,
   onSubmit,
   onCancel,
 }: SubjectFormProps) {
@@ -89,66 +91,87 @@ export function SubjectForm({
   }
 
   return (
-    <form aria-label={ariaLabel} onSubmit={handleSubmit} noValidate>
-      <div>
-        <label htmlFor={nameId}>Nazwa</label>
-        <input
-          ref={nameInputRef}
-          id={nameId}
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={Boolean(errors.name)}
-          aria-describedby={errors.name ? nameErrorId : undefined}
-        />
-        {errors.name ? (
-          <p id={nameErrorId} role="alert">
-            {ERROR_MESSAGES[errors.name]}
-          </p>
-        ) : null}
+    <form
+      className={inline ? 'subject-form subject-form-inline' : 'subject-form'}
+      aria-label={ariaLabel}
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      <div className="form-grid">
+        <div className="form-field form-field-name">
+          <label className="form-label" htmlFor={nameId}>
+            Nazwa
+          </label>
+          <input
+            ref={nameInputRef}
+            className="form-input"
+            id={nameId}
+            type="text"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? nameErrorId : undefined}
+          />
+          {errors.name ? (
+            <p className="field-error" id={nameErrorId} role="alert">
+              {ERROR_MESSAGES[errors.name]}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="form-field">
+          <label className="form-label" htmlFor={colorId}>
+            Kolor
+          </label>
+          <input
+            className="form-color-input"
+            id={colorId}
+            type="color"
+            value={color}
+            onChange={(event) => setColor(event.target.value)}
+            aria-invalid={Boolean(errors.color)}
+            aria-describedby={errors.color ? colorErrorId : undefined}
+          />
+          {errors.color ? (
+            <p className="field-error" id={colorErrorId} role="alert">
+              {ERROR_MESSAGES[errors.color]}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="form-field">
+          <label className="form-label" htmlFor={goalId}>
+            Cel tygodniowy (min)
+          </label>
+          <input
+            className="form-input"
+            id={goalId}
+            type="number"
+            inputMode="numeric"
+            value={goalText}
+            onChange={(event) => setGoalText(event.target.value)}
+            aria-invalid={Boolean(errors.weeklyGoalMinutes)}
+            aria-describedby={errors.weeklyGoalMinutes ? goalErrorId : undefined}
+          />
+          {errors.weeklyGoalMinutes ? (
+            <p className="field-error" id={goalErrorId} role="alert">
+              {ERROR_MESSAGES[errors.weeklyGoalMinutes]}
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <div>
-        <label htmlFor={colorId}>Kolor</label>
-        <input
-          id={colorId}
-          type="color"
-          value={color}
-          onChange={(event) => setColor(event.target.value)}
-          aria-invalid={Boolean(errors.color)}
-          aria-describedby={errors.color ? colorErrorId : undefined}
-        />
-        {errors.color ? (
-          <p id={colorErrorId} role="alert">
-            {ERROR_MESSAGES[errors.color]}
-          </p>
-        ) : null}
-      </div>
-
-      <div>
-        <label htmlFor={goalId}>Cel tygodniowy (min)</label>
-        <input
-          id={goalId}
-          type="number"
-          inputMode="numeric"
-          value={goalText}
-          onChange={(event) => setGoalText(event.target.value)}
-          aria-invalid={Boolean(errors.weeklyGoalMinutes)}
-          aria-describedby={errors.weeklyGoalMinutes ? goalErrorId : undefined}
-        />
-        {errors.weeklyGoalMinutes ? (
-          <p id={goalErrorId} role="alert">
-            {ERROR_MESSAGES[errors.weeklyGoalMinutes]}
-          </p>
-        ) : null}
-      </div>
-
-      <div>
-        <button type="submit" disabled={submitting}>
+      <div className="form-actions">
+        <button className="btn btn-primary" type="submit" disabled={submitting}>
           {submitLabel}
         </button>
         {onCancel ? (
-          <button type="button" onClick={onCancel} disabled={submitting}>
+          <button
+            className="btn btn-secondary"
+            type="button"
+            onClick={onCancel}
+            disabled={submitting}
+          >
             Anuluj
           </button>
         ) : null}

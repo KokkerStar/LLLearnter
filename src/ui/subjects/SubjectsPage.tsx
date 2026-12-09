@@ -113,8 +113,10 @@ export function SubjectsPage() {
   }
 
   return (
-    <section aria-labelledby="subjects-heading">
-      <h2 id="subjects-heading">Przedmioty</h2>
+    <section className="subjects-section" aria-labelledby="subjects-heading">
+      <h2 className="section-heading" id="subjects-heading">
+        Przedmioty
+      </h2>
 
       <SubjectForm
         ariaLabel="Dodaj przedmiot"
@@ -124,13 +126,13 @@ export function SubjectsPage() {
       />
 
       {loaded && activeSubjects.length === 0 ? (
-        <p>Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.</p>
+        <p className="empty-state">Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.</p>
       ) : null}
 
       {activeSubjects.length > 0 ? (
-        <ul>
+        <ul className="subject-list">
           {activeSubjects.map((subject) => (
-            <li key={subject.id}>
+            <li className="subject-item" key={subject.id}>
               {editingId === subject.id ? (
                 <SubjectForm
                   ariaLabel={`Edytuj przedmiot: ${subject.name}`}
@@ -141,19 +143,28 @@ export function SubjectsPage() {
                   }}
                   submitLabel="Zapisz"
                   autoFocusName
+                  inline
                   onSubmit={(input) => handleUpdate(subject.id, input)}
                   onCancel={() => handleCancelEdit(subject.id)}
                 />
               ) : (
-                <div>
-                  <div>
-                    <span aria-hidden="true" style={{ backgroundColor: subject.color }} />
-                    <span>{subject.name}</span>
-                    {subject.weeklyGoalMinutes !== undefined ? (
-                      <span>cel: {subject.weeklyGoalMinutes} min/tydz.</span>
-                    ) : null}
+                <div className="subject-row">
+                  <div className="subject-identity">
+                    <span
+                      className="subject-color-dot"
+                      aria-hidden="true"
+                      style={{ backgroundColor: subject.color }}
+                    />
+                    <div className="subject-meta">
+                      <span className="subject-name">{subject.name}</span>
+                      {subject.weeklyGoalMinutes !== undefined ? (
+                        <span className="subject-goal">
+                          cel: {subject.weeklyGoalMinutes} min/tydz.
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                  <div>
+                  <div className="subject-actions">
                     <button
                       ref={(node) => {
                         if (node) {
@@ -162,6 +173,7 @@ export function SubjectsPage() {
                           editButtonRefs.current.delete(subject.id);
                         }
                       }}
+                      className="btn btn-secondary"
                       type="button"
                       aria-label={`Edytuj: ${subject.name}`}
                       onClick={() => setEditingId(subject.id)}
@@ -169,6 +181,7 @@ export function SubjectsPage() {
                       Edytuj
                     </button>
                     <button
+                      className="btn btn-ghost"
                       type="button"
                       aria-label={`Archiwizuj: ${subject.name}`}
                       onClick={() => void handleArchive(subject.id)}
@@ -184,8 +197,9 @@ export function SubjectsPage() {
       ) : null}
 
       {archivedSubjects.length > 0 ? (
-        <div>
+        <div className="archive-section">
           <button
+            className="btn btn-ghost"
             type="button"
             aria-expanded={showArchive}
             onClick={() => setShowArchive((prev) => !prev)}
@@ -194,20 +208,29 @@ export function SubjectsPage() {
           </button>
 
           {showArchive ? (
-            <ul>
+            <ul className="subject-list">
               {archivedSubjects.map((subject) => {
                 const restoreError = restoreErrors[subject.id];
                 return (
-                  <li key={subject.id}>
-                    <div>
-                      <div>
-                        <span aria-hidden="true" style={{ backgroundColor: subject.color }} />
-                        <span>{subject.name}</span>
-                        {subject.weeklyGoalMinutes !== undefined ? (
-                          <span>cel: {subject.weeklyGoalMinutes} min/tydz.</span>
-                        ) : null}
+                  <li className="subject-item subject-item-archived" key={subject.id}>
+                    <div className="subject-row">
+                      <div className="subject-identity">
+                        <span
+                          className="subject-color-dot"
+                          aria-hidden="true"
+                          style={{ backgroundColor: subject.color }}
+                        />
+                        <div className="subject-meta">
+                          <span className="subject-name">{subject.name}</span>
+                          {subject.weeklyGoalMinutes !== undefined ? (
+                            <span className="subject-goal">
+                              cel: {subject.weeklyGoalMinutes} min/tydz.
+                            </span>
+                          ) : null}
+                        </div>
                       </div>
                       <button
+                        className="btn btn-secondary"
                         type="button"
                         aria-label={`Przywróć: ${subject.name}`}
                         onClick={() => void handleRestore(subject.id)}
@@ -215,7 +238,11 @@ export function SubjectsPage() {
                         Przywróć
                       </button>
                     </div>
-                    {restoreError ? <p role="alert">{restoreError}</p> : null}
+                    {restoreError ? (
+                      <p className="restore-error" role="alert">
+                        {restoreError}
+                      </p>
+                    ) : null}
                   </li>
                 );
               })}

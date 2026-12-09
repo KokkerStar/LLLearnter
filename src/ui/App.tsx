@@ -9,9 +9,9 @@ type AppProps = {
 export function App({ services }: AppProps) {
   return (
     <AppServicesContext value={services}>
-      <main>
-        <header>
-          <h1>Study Tracker</h1>
+      <main className="app-shell">
+        <header className="app-header">
+          <h1 className="app-title">Study Tracker</h1>
         </header>
         <SubjectsPage />
       </main>
