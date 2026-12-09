@@ -55,9 +55,7 @@ describe('ActivityPage', () => {
 
     const region = screen.getByRole('region', { name: 'Aktywność' });
     expect(
-      await within(region).findByText(
-        'Brak aktywności. Uruchom timer albo dodaj sesję ręcznie.',
-      ),
+      await within(region).findByText('Brak aktywności. Uruchom timer albo dodaj sesję ręcznie.'),
     ).toBeTruthy();
 
     expect(within(region).getAllByRole('rowheader')).toHaveLength(7);
