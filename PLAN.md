@@ -59,6 +59,14 @@ type StudySession = {
 
 type DateKey = string;   // 'YYYY-MM-DD' w strefie użytkownika
 
+type Backup = {          // plik eksportu/importu (T11), nie zapisywany w bazie
+  format: 'lllearnter-backup';
+  version: 1;
+  exportedAt: number;    // epoch ms
+  subjects: Subject[];   // także zarchiwizowane
+  sessions: StudySession[]; // także aktywna
+};
+
 type DailySummary = {    // wyliczane, nie zapisywane
   date: DateKey;
   totalMs: number;
@@ -156,3 +164,7 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T10: postęp liczony dla aktywnych przedmiotów z celem; zarchiwizowane bez pozycji celu (ich sesje nadal w sumach); procent bez górnego limitu, pasek do 100% | zatwierdzone |
 | 2026-12-09 | T10: osobna sekcja „Cele tygodniowe” pod timerem, z własnym serwisem `goals` (bez zmian w `SummaryOverview` i typie `Period`); historia poprzednich tygodni i powiadomienia poza T10 | zatwierdzone |
 | 2026-12-09 | Kolejne zadanie po T10: eksport/import danych do pliku JSON (T11); specyfikację Architekt pisze po merge T10 | zatwierdzone |
+| 2026-12-09 | T11: import zastępuje wszystkie dane na urządzeniu po potwierdzeniu (wybór Dawida); scalanie danych dwóch urządzeń jako osobne zadanie później | zatwierdzone |
+| 2026-12-09 | T11: plik `Backup` v1 (model wyżej), nazwa `lllearnter-RRRR-MM-DD.json` wg dnia lokalnego; walidacja całego pliku przed zapisem, wszystko albo nic | zatwierdzone |
+| 2026-12-09 | T11: `Repositories.replaceAll` — atomowa wymiana danych w jednej transakcji IndexedDB (`abort` przy błędzie), bez zmiany `DB_VERSION`; po imporcie przeładowanie strony | zatwierdzone |
+| 2026-12-09 | T11: eksport przez `Blob` + `<a download>`, import przez `<input type="file">`, bez bibliotek; zapis pliku na iOS w trybie standalone do sprawdzenia na telefonie (zapas: Web Share API w osobnym zadaniu) | zatwierdzone |
