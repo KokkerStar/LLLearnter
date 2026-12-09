@@ -20,7 +20,7 @@ Pierwszy krok po MVP: PWA (instalowalność, offline). Później (architektura m
 - Storage: **lokalnie w IndexedDB** (biblioteka `idb` albo Dexie — wybór w T03), za interfejsami repozytoriów; backend/sync w późniejszym etapie jako kolejna implementacja tych samych interfejsów.
 - Testy: **Vitest** (domena + repozytoria), React Testing Library (komponenty).
 - Lint/format: ESLint + Prettier.
-- Daty: czyste funkcje na timestampach + `Intl`; biblioteka dat (np. `date-fns` + `date-fns-tz`) tylko jeśli T02 pokaże potrzebę.
+- Daty: `date-fns` + `@date-fns/tz` (strefy czasowe, DST) — propozycja w T02.
 
 ## Architektura [zatwierdzone]
 
@@ -57,14 +57,18 @@ type StudySession = {
   note?: string;
 };
 
+type DateKey = string;   // 'YYYY-MM-DD' w strefie użytkownika
+
 type DailySummary = {    // wyliczane, nie zapisywane
-  date: string;          // 'YYYY-MM-DD' w lokalnej strefie użytkownika
-  totalMinutes: number;
-  bySubject: Record<string, number>; // subjectId → minuty
+  date: DateKey;
+  totalMs: number;
+  bySubjectMs: Record<string, number>; // subjectId → ms
 };
 ```
 
-Czas efektywny sesji = `endedAt − startedAt − pausedMs`. Przechowujemy instanty UTC; dzień liczymy przy agregacji w strefie użytkownika.
+- Czas efektywny sesji = `(endedAt ?? pausedAt ?? now) − startedAt − pausedMs`, nie mniej niż 0.
+- Przechowujemy instanty UTC; dzień liczymy przy agregacji w strefie użytkownika (IANA, np. `Europe/Warsaw`).
+- Agregacje liczą w ms; zaokrąglenie do minut tylko przy wyświetlaniu (UI). Dzięki temu suma `bySubjectMs` = `totalMs`.
 
 ## Przypadki brzegowe [zatwierdzone]
 
@@ -115,3 +119,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | Skille `tdd`, `vercel-react-best-practices`, `frontend-design` w `.claude/skills/` | zatwierdzone |
 | 2026-12-09 | Skill `writing-plans` dla Architekta (dopasowany do formatu `docs/tasks/`) | propozycja |
 | 2026-12-09 | Node 26 LTS przez `fnm`; Budowniczy na Windows + PowerShell 5.1; LF w repo | zatwierdzone |
+| 2026-12-09 | `DailySummary` w ms (`totalMs`, `bySubjectMs`), minuty tylko w UI; daty przez `date-fns` + `@date-fns/tz` | propozycja (T02) |

@@ -30,9 +30,11 @@ Plik `docs/tasks/TNN-<slug>.md`, sekcje w tej kolejności:
 - **Cel** — jedno–dwa zdania: jaki efekt istnieje po zadaniu.
 - **Kontekst** — wskaźniki do `PLAN.md` / innych plików; bez kopiowania ich treści.
 - **Kroki** (opcjonalnie) — kolejne kroki, każdy kończy sprawdzalny warunek.
+- **Kontrakty** (opcjonalnie) — sygnatury i reguły publicznego API; Budowniczy implementuje je bez zmian.
 - **Pliki** — pełna lista plików do utworzenia/zmiany. Wszystko poza listą pozostaje nietknięte.
 - **Ograniczenia** — twarde granice (biblioteki, API, czego nie ruszać).
 - **Kryteria akceptacji** — lista sprawdzalnych warunków (komenda + oczekiwany wynik albo obserwowalne zachowanie). Zadanie jest skończone, gdy każdy punkt jest spełniony.
+- **Review Focus** (opcjonalnie) — ryzyka, które Architekt sprawdza w review.
 
 ### Format raportu Budowniczego
 
