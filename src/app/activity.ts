@@ -11,6 +11,7 @@ import {
 } from '../domain/index.ts';
 import type { ChangeEmitter } from './events.ts';
 import type { AppDeps } from './subjects.ts';
+import { resolveTimeZone } from './timeZone.ts';
 
 export const HEATMAP_WEEKS = 53;
 
@@ -27,10 +28,6 @@ export type ActivityService = {
   getOverview(weeks: number): Promise<ActivityOverview>;
   subscribe(listener: () => void): () => void;
 };
-
-function resolveTimeZone(deps: AppDeps): string {
-  return deps.timeZone?.() ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
 
 export function createActivityService(deps: AppDeps, events: ChangeEmitter): ActivityService {
   const { repos, now } = deps;
