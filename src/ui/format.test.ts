@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatClock,
+  formatDateKey,
   formatDateTime,
+  formatDuration,
   fromDateTimeLocalValue,
   toDateTimeLocalValue,
 } from './format.ts';
 
-const HOUR = 60 * 60 * 1000;
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
 
 describe('format helpers', () => {
   it('F1: formats milliseconds as H:MM:SS with seconds floored and unbounded hours', () => {
@@ -27,5 +30,17 @@ describe('format helpers', () => {
     expect(fromDateTimeLocalValue('2026-06-14T09:05')).toBe(localTimestamp);
     expect(fromDateTimeLocalValue('')).toBeUndefined();
     expect(fromDateTimeLocalValue('not-a-date')).toBeUndefined();
+  });
+
+  it('F3: formats durations floored to full minutes as Polish min / h strings', () => {
+    expect(formatDuration(0)).toBe('0 min');
+    expect(formatDuration(59_999)).toBe('0 min');
+    expect(formatDuration(45 * MIN)).toBe('45 min');
+    expect(formatDuration(90 * MIN)).toBe('1 h 30 min');
+    expect(formatDuration(120 * MIN)).toBe('2 h');
+  });
+
+  it('F4: formats DateKey YYYY-MM-DD as DD.MM.YYYY without Date conversion', () => {
+    expect(formatDateKey('2026-06-14')).toBe('14.06.2026');
   });
 });

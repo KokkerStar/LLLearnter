@@ -12,6 +12,7 @@ export type AppDeps = {
   repos: Repositories;
   now: () => number;
   newId: () => string;
+  timeZone?: () => string;
 };
 
 export type SubjectResult = { ok: true; subject: Subject } | { ok: false; errors: SubjectErrors };
