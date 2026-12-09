@@ -7,7 +7,8 @@ import { createMemoryRepositories, type Repositories } from '../../storage/index
 import { App } from '../App.tsx';
 import { formatDateTime, fromDateTimeLocalValue, toDateTimeLocalValue } from '../format.ts';
 
-const MIN = 60 * 1000;
+const SEC = 1000;
+const MIN = 60 * SEC;
 const HOUR = 60 * MIN;
 
 afterEach(cleanup);
@@ -288,5 +289,141 @@ describe('SessionsPage', () => {
     expect(
       await within(failedHistoryRegion).findByText('Nie udało się wczytać danych. Odśwież stronę.'),
     ).toBeTruthy();
+  });
+
+  it('R9: preserves exact start and end timestamps when editing only the note of a timer session', async () => {
+    let startedAt = 0;
+    let endedAt = 0;
+    const { repos, user } = await renderApp(async ({ repos: r, services, getClock: now }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      startedAt = now() - 2 * HOUR + 10 * SEC;
+      endedAt = now() - 2 * HOUR + 50 * SEC;
+      await r.sessions.save({
+        id: 'timer-1',
+        subjectId: 'id-1',
+        startedAt,
+        endedAt,
+        pausedMs: 0,
+        source: 'timer',
+      });
+    });
+
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const editButton = await within(historyRegion).findByRole('button', {
+      name: `Edytuj sesję z ${formatDateTime(startedAt)}`,
+    });
+    await user.click(editButton);
+
+    await user.type(within(historyRegion).getByLabelText('Notatka'), 'Krótka powtórka');
+    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+
+    await within(historyRegion).findByRole('button', {
+      name: `Edytuj sesję z ${formatDateTime(startedAt)}`,
+    });
+    expect(within(historyRegion).getByText('Krótka powtórka')).toBeTruthy();
+    expect(within(historyRegion).queryByRole('button', { name: 'Zapisz' })).toBeNull();
+
+    const updated = await repos.sessions.get('timer-1');
+    expect(updated).toEqual({
+      id: 'timer-1',
+      subjectId: 'id-1',
+      startedAt,
+      endedAt,
+      pausedMs: 0,
+      source: 'timer',
+      note: 'Krótka powtórka',
+    });
+  });
+
+  it('R10: preserves seconds when editing a timer session starting seconds after a previous one without overlap error', async () => {
+    let firstStart = 0;
+    let firstEnd = 0;
+    let secondStart = 0;
+    let secondEnd = 0;
+    const { repos, user } = await renderApp(async ({ repos: r, services, getClock: now }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      firstStart = now() - 3 * HOUR + 10 * SEC;
+      firstEnd = now() - 2 * HOUR + 30 * SEC;
+      secondStart = now() - 2 * HOUR + 40 * SEC;
+      secondEnd = now() - HOUR + 50 * SEC;
+      await r.sessions.save({
+        id: 'timer-1',
+        subjectId: 'id-1',
+        startedAt: firstStart,
+        endedAt: firstEnd,
+        pausedMs: 0,
+        source: 'timer',
+      });
+      await r.sessions.save({
+        id: 'timer-2',
+        subjectId: 'id-1',
+        startedAt: secondStart,
+        endedAt: secondEnd,
+        pausedMs: 0,
+        source: 'timer',
+      });
+    });
+
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const editButton = await within(historyRegion).findByRole('button', {
+      name: `Edytuj sesję z ${formatDateTime(secondStart)}`,
+    });
+    await user.click(editButton);
+
+    await user.type(within(historyRegion).getByLabelText('Notatka'), 'Druga część');
+    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+
+    await within(historyRegion).findByRole('button', {
+      name: `Edytuj sesję z ${formatDateTime(secondStart)}`,
+    });
+    expect(within(historyRegion).getByText('Druga część')).toBeTruthy();
+    expect(
+      within(historyRegion).queryByText('Ta sesja nakłada się na inną sesję tego przedmiotu.'),
+    ).toBeNull();
+
+    const first = await repos.sessions.get('timer-1');
+    const second = await repos.sessions.get('timer-2');
+    expect(first?.startedAt).toBe(firstStart);
+    expect(first?.endedAt).toBe(firstEnd);
+    expect(second?.startedAt).toBe(secondStart);
+    expect(second?.endedAt).toBe(secondEnd);
+    expect(second?.note).toBe('Druga część');
+  });
+
+  it('R11: updates edited end time to full minute while preserving unedited start time seconds', async () => {
+    let startedAt = 0;
+    let endedAt = 0;
+    const { repos, getClock, user } = await renderApp(
+      async ({ repos: r, services, getClock: now }) => {
+        await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+        startedAt = now() - 2 * HOUR + 10 * SEC;
+        endedAt = now() - 2 * HOUR + 50 * SEC;
+        await r.sessions.save({
+          id: 'timer-1',
+          subjectId: 'id-1',
+          startedAt,
+          endedAt,
+          pausedMs: 0,
+          source: 'timer',
+        });
+      },
+    );
+
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const editButton = await within(historyRegion).findByRole('button', {
+      name: `Edytuj sesję z ${formatDateTime(startedAt)}`,
+    });
+    await user.click(editButton);
+
+    const newEndValue = toDateTimeLocalValue(getClock() - HOUR);
+    fireEvent.change(within(historyRegion).getByLabelText('Koniec'), {
+      target: { value: newEndValue },
+    });
+    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+
+    expect(await within(historyRegion).findByText('0:59:50')).toBeTruthy();
+    const updated = await repos.sessions.get('timer-1');
+    expect(updated?.startedAt).toBe(startedAt);
+    expect(updated?.endedAt).toBe(fromDateTimeLocalValue(newEndValue));
   });
 });

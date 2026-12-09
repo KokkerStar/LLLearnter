@@ -21,6 +21,14 @@ type SessionFormProps = {
   onCancel: () => void;
 };
 
+function resolveDateTimeValue(
+  value: string,
+  initialValue: string,
+  initialMs: number,
+): number | undefined {
+  return value === initialValue ? initialMs : fromDateTimeLocalValue(value);
+}
+
 export function SessionForm({
   ariaLabel,
   initialValues,
@@ -31,9 +39,17 @@ export function SessionForm({
   onCancel,
 }: SessionFormProps) {
   const idPrefix = useId();
+  const [initialStart] = useState(() => ({
+    ms: initialValues.startedAt,
+    value: toDateTimeLocalValue(initialValues.startedAt),
+  }));
+  const [initialEnd] = useState(() => ({
+    ms: initialValues.endedAt,
+    value: toDateTimeLocalValue(initialValues.endedAt),
+  }));
   const [subjectId, setSubjectId] = useState(initialValues.subjectId);
-  const [startValue, setStartValue] = useState(() => toDateTimeLocalValue(initialValues.startedAt));
-  const [endValue, setEndValue] = useState(() => toDateTimeLocalValue(initialValues.endedAt));
+  const [startValue, setStartValue] = useState(initialStart.value);
+  const [endValue, setEndValue] = useState(initialEnd.value);
   const [note, setNote] = useState(initialValues.note ?? '');
   const [showLongConfirm, setShowLongConfirm] = useState(initialLong);
   const [confirmLong, setConfirmLong] = useState(initialLong);
@@ -59,8 +75,8 @@ export function SessionForm({
       return;
     }
 
-    const startedAt = fromDateTimeLocalValue(startValue);
-    const endedAt = fromDateTimeLocalValue(endValue);
+    const startedAt = resolveDateTimeValue(startValue, initialStart.value, initialStart.ms);
+    const endedAt = resolveDateTimeValue(endValue, initialEnd.value, initialEnd.ms);
     if (startedAt === undefined || endedAt === undefined) {
       setErrors({ range: 'rangeInvalid' });
       return;
