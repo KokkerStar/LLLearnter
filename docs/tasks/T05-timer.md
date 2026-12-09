@@ -1,6 +1,6 @@
 # T05 — Timer sesji: start, pauza, wznowienie, stop
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ Użytkownik wybiera aktywny przedmiot i mierzy czas nauki timerem: start, pauza,
 
 ## Kroki
 
-Plan wdrożenia: `T05-timer.plan.md` — Architekt dopisze go po akceptacji specyfikacji. Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T05-timer.plan.md`](T05-timer.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
@@ -51,6 +51,8 @@ export type AppServices = { subjects: SubjectService; timer: TimerService; now: 
 
 // src/ui/format.ts
 export function formatClock(ms: number): string; // 'H:MM:SS', godziny bez górnej granicy, sekundy w dół
+export function toDateTimeLocalValue(ms: number): string;                 // 'YYYY-MM-DDTHH:mm', czas lokalny przeglądarki
+export function fromDateTimeLocalValue(value: string): number | undefined; // niepoprawna/pusta → undefined
 
 // src/ui/subjects/useSubjectList.ts
 export function useSubjectList(): { subjects: Subject[]; loaded: boolean }; // includeArchived: true; przeładowanie po powiadomieniu z subscribe
