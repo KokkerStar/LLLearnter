@@ -45,19 +45,24 @@ describe('SubjectsPage', () => {
   it('U2: adds a subject with name, color, and goal, clears the form, and saves to repo', async () => {
     const { repos, user } = await renderApp();
 
-    await screen.findByText('Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.');
+    const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
+    await within(subjectsRegion).findByText(
+      'Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.',
+    );
 
-    const nameInput = screen.getByLabelText('Nazwa') as HTMLInputElement;
-    const colorInput = screen.getByLabelText('Kolor') as HTMLInputElement;
-    const goalInput = screen.getByLabelText('Cel tygodniowy (min)') as HTMLInputElement;
+    const nameInput = within(subjectsRegion).getByLabelText('Nazwa') as HTMLInputElement;
+    const colorInput = within(subjectsRegion).getByLabelText('Kolor') as HTMLInputElement;
+    const goalInput = within(subjectsRegion).getByLabelText(
+      'Cel tygodniowy (min)',
+    ) as HTMLInputElement;
 
     await user.type(nameInput, 'Matematyka');
     fireEvent.input(colorInput, { target: { value: '#ff0000' } });
     await user.type(goalInput, '300');
-    await user.click(screen.getByRole('button', { name: 'Dodaj' }));
+    await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
 
-    expect(await screen.findByText('Matematyka')).toBeTruthy();
-    expect(screen.getByText('cel: 300 min/tydz.')).toBeTruthy();
+    expect(await within(subjectsRegion).findByText('Matematyka')).toBeTruthy();
+    expect(within(subjectsRegion).getByText('cel: 300 min/tydz.')).toBeTruthy();
     expect(nameInput.value).toBe('');
     expect(goalInput.value).toBe('');
 
@@ -78,19 +83,22 @@ describe('SubjectsPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    await screen.findByText('Matematyka');
+    const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
+    await within(subjectsRegion).findByText('Matematyka');
 
-    const nameInput = screen.getByLabelText('Nazwa');
-    await user.click(screen.getByRole('button', { name: 'Dodaj' }));
+    const nameInput = within(subjectsRegion).getByLabelText('Nazwa');
+    await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
 
-    const requiredMsg = await screen.findByText('Podaj nazwę.');
+    const requiredMsg = await within(subjectsRegion).findByText('Podaj nazwę.');
     expect(nameInput.getAttribute('aria-describedby')).toBe(requiredMsg.id);
     expect(await repos.subjects.list({ includeArchived: true })).toHaveLength(1);
 
     await user.type(nameInput, 'matematyka');
-    await user.click(screen.getByRole('button', { name: 'Dodaj' }));
+    await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
 
-    const takenMsg = await screen.findByText('Masz już aktywny przedmiot o tej nazwie.');
+    const takenMsg = await within(subjectsRegion).findByText(
+      'Masz już aktywny przedmiot o tej nazwie.',
+    );
     expect(nameInput.getAttribute('aria-describedby')).toBe(takenMsg.id);
     expect(await repos.subjects.list({ includeArchived: true })).toHaveLength(1);
   });
@@ -100,28 +108,35 @@ describe('SubjectsPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    await user.click(await screen.findByRole('button', { name: 'Edytuj: Matematyka' }));
+    const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
+    await user.click(
+      await within(subjectsRegion).findByRole('button', { name: 'Edytuj: Matematyka' }),
+    );
 
-    const editForm = screen.getByRole('form', { name: 'Edytuj przedmiot: Matematyka' });
+    const editForm = within(subjectsRegion).getByRole('form', {
+      name: 'Edytuj przedmiot: Matematyka',
+    });
     const editNameInput = within(editForm).getByLabelText('Nazwa');
     await user.clear(editNameInput);
     await user.type(editNameInput, 'Analiza');
     await user.click(within(editForm).getByRole('button', { name: 'Zapisz' }));
 
-    expect(await screen.findByText('Analiza')).toBeTruthy();
-    expect(screen.queryByText('Matematyka')).toBeNull();
+    expect(await within(subjectsRegion).findByText('Analiza')).toBeTruthy();
+    expect(within(subjectsRegion).queryByText('Matematyka')).toBeNull();
     expect((await repos.subjects.get('id-1'))?.name).toBe('Analiza');
 
-    await user.click(screen.getByRole('button', { name: 'Edytuj: Analiza' }));
+    await user.click(within(subjectsRegion).getByRole('button', { name: 'Edytuj: Analiza' }));
 
-    const secondEditForm = screen.getByRole('form', { name: 'Edytuj przedmiot: Analiza' });
+    const secondEditForm = within(subjectsRegion).getByRole('form', {
+      name: 'Edytuj przedmiot: Analiza',
+    });
     const secondNameInput = within(secondEditForm).getByLabelText('Nazwa');
     await user.clear(secondNameInput);
     await user.type(secondNameInput, 'Anulowana zmiana');
     await user.click(within(secondEditForm).getByRole('button', { name: 'Anuluj' }));
 
-    expect(screen.getByText('Analiza')).toBeTruthy();
-    expect(screen.queryByText('Anulowana zmiana')).toBeNull();
+    expect(within(subjectsRegion).getByText('Analiza')).toBeTruthy();
+    expect(within(subjectsRegion).queryByText('Anulowana zmiana')).toBeNull();
     expect((await repos.subjects.get('id-1'))?.name).toBe('Analiza');
   });
 
@@ -178,5 +193,19 @@ describe('SubjectsPage', () => {
     } finally {
       consoleErrorSpy.mockRestore();
     }
+  });
+
+  it('W10: shows save error in subjects page when archiving fails and keeps subject active', async () => {
+    const { repos, user } = await renderApp(async (services) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    await screen.findByRole('button', { name: 'Archiwizuj: Matematyka' });
+    vi.spyOn(repos.subjects, 'save').mockRejectedValueOnce(new Error('db'));
+
+    await user.click(screen.getByRole('button', { name: 'Archiwizuj: Matematyka' }));
+
+    expect(await screen.findByText('Nie udało się zapisać zmian. Spróbuj ponownie.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edytuj: Matematyka' })).toBeTruthy();
   });
 });

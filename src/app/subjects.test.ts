@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { StudySession } from '../domain/index.ts';
 import { createMemoryRepositories } from '../storage/index.ts';
 import { createSubjectService } from './subjects.ts';
@@ -186,5 +186,27 @@ describe('subject service', () => {
     await expect(service.update('missing', { name: 'Test', color: '#3b82f6' })).rejects.toThrow();
     await expect(service.archive('missing')).rejects.toThrow();
     await expect(service.restore('missing')).rejects.toThrow();
+  });
+
+  it('A7: notifies subscribers on successful mutations only and stops after unsubscribe', async () => {
+    const { service } = setup();
+    const listener = vi.fn();
+    const unsubscribe = service.subscribe(listener);
+
+    await service.create({ name: 'Matematyka', color: '#3b82f6' });
+    await service.update('id-1', { name: 'Analiza', color: '#ef4444' });
+    await service.archive('id-1');
+    await service.archive('id-1'); // idempotent — must not notify
+    await service.restore('id-1');
+
+    expect(listener).toHaveBeenCalledTimes(4);
+
+    // Failed create must not notify
+    await service.create({ name: '   ', color: '#3b82f6' });
+    expect(listener).toHaveBeenCalledTimes(4);
+
+    unsubscribe();
+    await service.create({ name: 'Fizyka', color: '#10b981' });
+    expect(listener).toHaveBeenCalledTimes(4);
   });
 });

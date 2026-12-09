@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SUBJECT_NAME_MAX,
   WEEKLY_GOAL_MAX_MINUTES,
+  isNameTaken,
   normalizeSubjectInput,
   validateSubjectInput,
 } from './subject.ts';
@@ -95,5 +96,14 @@ describe('subject validation', () => {
       color: '#abcdef',
       weeklyGoalMinutes: 120,
     });
+  });
+
+  it('V7: isNameTaken checks active subjects case-insensitively and ignores archived and selfId', () => {
+    const active = subject({ id: 'sub-active', name: 'Matematyka' });
+    const archived = subject({ id: 'sub-archived', name: 'Matematyka', archivedAt: 2_000_000 });
+
+    expect(isNameTaken(' matematyka ', [active])).toBe(true);
+    expect(isNameTaken(' matematyka ', [archived])).toBe(false);
+    expect(isNameTaken(' matematyka ', [active], 'sub-active')).toBe(false);
   });
 });

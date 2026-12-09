@@ -1,4 +1,5 @@
 import {
+  isNameTaken,
   normalizeSubjectInput,
   validateSubjectInput,
   type Subject,
@@ -21,6 +22,7 @@ export type SubjectService = {
   update(id: string, input: SubjectInput): Promise<SubjectResult>;
   archive(id: string): Promise<void>;
   restore(id: string): Promise<SubjectResult>;
+  subscribe(listener: () => void): () => void;
 };
 
 function hasErrors(errors: SubjectErrors): boolean {
@@ -55,10 +57,24 @@ function buildSubject(fields: {
 
 export function createSubjectService(deps: AppDeps): SubjectService {
   const { repos, now, newId } = deps;
+  const listeners = new Set<() => void>();
+
+  function notify() {
+    for (const listener of listeners) {
+      listener();
+    }
+  }
 
   return {
     list(opts) {
       return repos.subjects.list(opts);
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
 
     async create(input) {
@@ -79,6 +95,7 @@ export function createSubjectService(deps: AppDeps): SubjectService {
       });
 
       await repos.subjects.save(subject);
+      notify();
       return { ok: true, subject };
     },
 
@@ -106,6 +123,7 @@ export function createSubjectService(deps: AppDeps): SubjectService {
       });
 
       await repos.subjects.save(subject);
+      notify();
       return { ok: true, subject };
     },
 
@@ -129,6 +147,7 @@ export function createSubjectService(deps: AppDeps): SubjectService {
       });
 
       await repos.subjects.save(subject);
+      notify();
     },
 
     async restore(id) {
@@ -138,12 +157,7 @@ export function createSubjectService(deps: AppDeps): SubjectService {
       }
 
       const active = await repos.subjects.list();
-      const targetName = current.name.trim().toLowerCase();
-      const hasConflict = active.some(
-        (item) => item.id !== id && item.name.trim().toLowerCase() === targetName,
-      );
-
-      if (hasConflict) {
+      if (isNameTaken(current.name, active, id)) {
         return { ok: false, errors: { name: 'nameTaken' } };
       }
 
@@ -156,6 +170,7 @@ export function createSubjectService(deps: AppDeps): SubjectService {
       });
 
       await repos.subjects.save(subject);
+      notify();
       return { ok: true, subject };
     },
   };

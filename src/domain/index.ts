@@ -3,4 +3,5 @@ export * from './session.ts';
 export * from './subject.ts';
 export * from './summary.ts';
 export * from './time.ts';
+export * from './timer.ts';
 export * from './types.ts';
