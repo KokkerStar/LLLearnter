@@ -88,7 +88,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T03 | Storage: interfejsy repozytoriów + implementacja in-memory + IndexedDB | T02 |
 | T04 | Use-case'y przedmiotów + UI CRUD przedmiotów | T03 |
 | T05 | Timer sesji (start/pauza/wznów/stop, odtwarzanie po reload, potwierdzenie > 12 h) | T04 |
-| T05b | Ręczne dodanie i korekta sesji | T05 |
+| T05b | Historia sesji: ręczne dodanie, korekta, usunięcie | T05 |
 | T06 | Widok heatmapy | T02, T05 |
 | T07 | Widok podsumowań | T02, T05 |
 | T08 | PWA: manifest + service worker (pierwszy krok po MVP) | T07 |
@@ -131,3 +131,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T05: przejścia timera jako czyste funkcje w `domain/timer.ts`; reguły „jedna aktywna sesja” i „> 12 h wymaga potwierdzenia” egzekwuje serwis `app/timer.ts` (jawny `endedAt` = potwierdzenie) | zatwierdzone |
 | 2026-12-09 | T05: `SubjectService.subscribe` + hook `useSubjectList` — widoki współdzielą listę przedmiotów bez biblioteki stanu; `AppServices.now` jako zegar UI | zatwierdzone |
 | 2026-12-09 | T05: błąd zapisu w UI → wspólny komunikat `role="alert"`; komendy kontrolne `Select-String` pomijają `*.test.*` | zatwierdzone |
+| 2026-12-09 | T05b: reguły poprawności sesji (zakres, przyszłość, nakładanie w obrębie przedmiotu, > 12 h) w `domain/sessionInput.ts`, wspólne dla dodania i korekty (także sesji z timera) | propozycja |
+| 2026-12-09 | T05b: sesje można usuwać (po potwierdzeniu w UI); przedmioty nadal tylko archiwizujemy | propozycja |
+| 2026-12-09 | T05b: wspólny `ChangeEmitter` sesji dla timera i historii; historia pokazuje 20 ostatnich zakończonych sesji | propozycja |

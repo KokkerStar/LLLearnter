@@ -1,6 +1,6 @@
 # T05 — Timer sesji: start, pauza, wznowienie, stop
 
-**Status:** approved
+**Status:** done (PR #15, review Architekta 2026-12-09)
 
 ## Cel
 
