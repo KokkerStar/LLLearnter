@@ -1,6 +1,6 @@
 # T11 — Eksport i import danych (plik JSON)
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ Użytkownik zapisuje wszystkie dane (przedmioty i sesje) do pliku JSON i wczytuj
 
 ## Kroki
 
-Plan wdrożenia: `T11-export-import.plan.md` (Architekt dopisuje po akceptacji). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T11-export-import.plan.md`](T11-export-import.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
@@ -66,7 +66,7 @@ Reguły `parseBackup` (kolejność sprawdzeń):
 Reguły `storage/`:
 
 - IndexedDB: jedna transakcja `readwrite` na `subjects` i `sessions`: `clear` obu, `put` każdego rekordu, `await tx.done`. Przy błędzie (także synchronicznym wyjątku `put`) `tx.abort()` i odrzucenie obietnicy; dane sprzed wywołania zostają. Prototyp: wyjątek `put` bez `abort` zostawia częściowy zapis.
-- Pamięć: najpierw nowe mapy z kopii rekordów (`structuredClone`), przy rekordzie bez niepustego `id` string → wyjątek przed zmianą stanu; potem podmiana map.
+- Pamięć: najpierw kopie rekordów (`structuredClone`) i sprawdzenie, że każdy ma niepusty `id` typu string (inaczej wyjątek przed zmianą stanu); potem `clear()` obu map i wpisanie kopii.
 
 Reguły `app/`:
 
@@ -117,7 +117,7 @@ Zmień:
 - [ ] `git diff --stat main -- src/main.tsx vite.config.ts src/domain/types.ts src/domain/subject.ts src/domain/summary.ts src/app/summary.ts src/app/goals.ts src/ui/format.ts src/ui/subjects src/ui/summary src/ui/goals` — brak zmian.
 - [ ] Ręcznie (`npm run build` ; `npm run preview`, desktop): eksport zapisuje plik `lllearnter-RRRR-MM-DD.json`; wyczyszczenie danych strony (DevTools → Application → Clear site data), import tego pliku → po przeładowaniu te same przedmioty, sesje, heatmapa i podsumowania; import pliku tekstowego → komunikat błędu, dane bez zmian. Wynik opisany w raporcie.
 - [ ] PR zawiera raport w formacie z `AGENTS.md` w opisie PR.
-- [ ] Po merge (Dawid): na telefonie z `https://kokkerstar.github.io/LLLearnter/` eksport zapisuje plik, import pliku z komputera zastępuje dane.
+- [ ] Po merge (Dawid, iPhone + Safari, aplikacja z ekranu głównego): na telefonie z `https://kokkerstar.github.io/LLLearnter/` eksport zapisuje plik, import pliku z komputera zastępuje dane.
 
 Dane E1/U2: przedmioty A „Matematyka” (cel 120) i B „Fizyka” zarchiwizowany; sesje: zakończona A (`note: 'rozdział 3'`), zakończona B, aktywna A od `clock − 30 min`.
 
