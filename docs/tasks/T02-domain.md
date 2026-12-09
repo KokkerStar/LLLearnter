@@ -1,6 +1,6 @@
 # T02 — Domena: czas lokalny, sesje, podsumowania, heatmapa, streak
 
-**Status:** approved (start po merge `t01-scaffold` do `main`)
+**Status:** done (PR #7, review Architekta 2026-12-09)
 
 ## Cel
 
