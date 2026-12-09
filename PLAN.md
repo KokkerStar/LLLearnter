@@ -114,4 +114,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | Przedmioty archiwizowane zamiast usuwania; sesja > 12 h wymaga potwierdzenia | zatwierdzone |
 | 2026-12-09 | Skille `tdd`, `vercel-react-best-practices`, `frontend-design` w `.claude/skills/` | zatwierdzone |
 | 2026-12-09 | Skill `writing-plans` dla Architekta (dopasowany do formatu `docs/tasks/`) | propozycja |
-| 2026-12-09 | Node 26 LTS przez `fnm` | propozycja |
+| 2026-12-09 | Node 26 LTS przez `fnm`; Budowniczy na Windows + PowerShell 5.1; LF w repo | zatwierdzone |

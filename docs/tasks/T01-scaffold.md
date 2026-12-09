@@ -10,34 +10,36 @@ Na maszynie Budowniczego działa Node.js 26 LTS, a repo zawiera działający szk
 
 - Stack, wersja Node, struktura katalogów: `PLAN.md` → „Stack”, „Architektura”.
 - Zasady: `AGENTS.md` → „Zasady jakości”, „Skille”.
-- Stan wyjściowy: na maszynie Budowniczego brak `node` i `npx` w `PATH`.
+- Środowisko Budowniczego: Windows, PowerShell 5.1. Komendy poniżej są w składni PowerShell 5.1 (separator `;`, jedna komenda na linię).
 
 ## Kroki
 
-### Krok 0 — Node.js przez fnm
+### Krok 0 — Node.js przez fnm (Windows, PowerShell 5.1)
 
-1. Zainstaluj `fnm` (menedżer wersji Node, czyta `.nvmrc`):
-   - macOS: `brew install fnm`
-   - Windows: `winget install Schniz.fnm`
-   - Linux: `curl -fsSL https://fnm.vercel.app/install | bash`
-2. Dodaj inicjalizację do profilu powłoki według `fnm --help` / README fnm (sekcja „Shell setup”, z `--use-on-cd`) i otwórz nowy terminal.
-3. W katalogu repo: `fnm install 26 && fnm use 26`.
+1. `winget install Schniz.fnm`, potem otwórz nowe okno PowerShell.
+2. Zezwól na skrypty użytkownika (profil i shim `npm.ps1`): `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+3. Utwórz profil, jeśli go brak: `if (!(Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force }`.
+4. Dopisz do profilu: `Add-Content $PROFILE 'fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression'`. Otwórz nowe okno PowerShell.
+5. W katalogu repo: `fnm install 26`, potem `fnm use 26`.
 
-Krok 0 skończony, gdy w **nowym** terminalu w katalogu repo: `node -v` → `v26.x.x`, `npm -v` i `npx -v` zwracają numer wersji. Wynik tych trzech komend wklej do raportu.
+Krok 0 skończony, gdy w **nowym** oknie PowerShell w katalogu repo: `node -v` → `v26.x.x`, `npm -v` i `npx -v` zwracają numer wersji. Wynik tych trzech komend wklej do raportu.
 
 ### Krok 1 — szkielet
 
-Punkt wyjścia: `npm create vite@latest` z szablonem `react-ts` (wygeneruj do katalogu tymczasowego i przenieś pliki do repo, zachowując istniejące pliki repo bez zmian).
+1. Ustaw końce linii przed utworzeniem plików: `git config core.autocrlf false` (w repo) i dodaj `.gitattributes` (niżej).
+2. Wygeneruj szablon do katalogu tymczasowego poza repo: `npm create vite@latest st-tmp -- --template react-ts`, przenieś pliki do repo; istniejące pliki repo zostają bez zmian.
+3. Pliki tekstowe twórz edytorem albo `Set-Content -Encoding ascii` (np. `Set-Content -Encoding ascii .nvmrc '26'`). Przekierowanie `>` w PowerShell 5.1 zapisuje UTF-16, którego narzędzia Node nie czytają poprawnie.
 
 ## Pliki
 
 Utwórz:
 
-- `.nvmrc` — zawartość `26`
+- `.nvmrc` — zawartość `26` (ASCII)
+- `.gitattributes` — `* text=auto eol=lf`
 - `package.json` (z `"engines": { "node": ">=26" }`), `package-lock.json`
 - `tsconfig.json` (+ pliki `tsconfig.*.json`, które generuje szablon)
 - `vite.config.ts` (konfiguracja Vitest w tym pliku)
-- `eslint.config.js`, `.prettierrc`
+- `eslint.config.js`, `.prettierrc` (z `"endOfLine": "lf"`)
 - `.gitignore`
 - `index.html` (z `<meta name="viewport" content="width=device-width, initial-scale=1">`)
 - `src/main.tsx`, `src/ui/App.tsx`
@@ -57,7 +59,8 @@ Pozostałe pliki repo (`AGENTS.md`, `PLAN.md`, `CLAUDE.md`, `.claude/`, `docs/`)
 ## Kryteria akceptacji
 
 - [ ] Krok 0: `node -v` → `v26.x.x`; `npm -v`, `npx -v` działają (wynik w raporcie).
-- [ ] `.nvmrc` zawiera `26`.
+- [ ] `.nvmrc` zawiera `26`; `Get-Content .nvmrc -Encoding Byte` → `50 54` (+ ewentualnie `13 10`).
+- [ ] `git ls-files --eol` → wszystkie pliki tekstowe `i/lf`.
 - [ ] `npm ci` kończy się bez błędów.
 - [ ] `npm run typecheck` — 0 błędów.
 - [ ] `npm run lint` — 0 błędów i 0 ostrzeżeń.
