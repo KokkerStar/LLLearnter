@@ -122,7 +122,7 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | `DailySummary` w ms (`totalMs`, `bySubjectMs`), minuty tylko w UI; daty przez `date-fns` + `@date-fns/tz`; funkcje domeny dostają `now` i `timeZone` w argumentach | zatwierdzone |
 | 2026-12-09 | Storage: `idb` (cienka nakładka na IndexedDB) zamiast Dexie; testy kontraktowe wspólne dla in-memory i IndexedDB (`fake-indexeddb`) | zatwierdzone |
 | 2026-12-09 | T01: Vite 7 + `@rollup/wasm-node` (Windows Application Control), TypeScript ~6.0 (`typescript-eslint`) | zatwierdzone |
-| 2026-12-09 | Storage (uwagi z review T03): kolejność sesji o równym `startedAt` nieokreślona w kontrakcie; pierwsza migracja schematu dodaje `blocking` → `db.close()` w `openDB` | propozycja |
-| 2026-12-09 | T04: testy UI — `@testing-library/react` + `user-event` + `jsdom` (czysty JS, bez modułów `.node`); bez `jest-dom` i bez zmian `vite.config.ts` | propozycja |
-| 2026-12-09 | T04: walidacja przedmiotu w `domain/subject.ts`; use-case'y jako serwis `createSubjectService({ repos, now, newId })`; UI dostaje serwisy przez kontekst React, `main.tsx` jest jedynym miejscem składania storage | propozycja |
-| 2026-12-09 | T04: teksty UI po polsku, wpisane w komponentach (bez biblioteki i18n w MVP); nazwa przedmiotu unikalna wśród aktywnych bez względu na wielkość liter, kolor zapisywany małymi literami | propozycja |
+| 2026-12-09 | Storage (uwagi z review T03): kolejność sesji o równym `startedAt` nieokreślona w kontrakcie; pierwsza migracja schematu dodaje `blocking` → `db.close()` w `openDB` | zatwierdzone |
+| 2026-12-09 | T04: testy UI — `@testing-library/react` + `user-event` + `jsdom` (czysty JS, bez modułów `.node`); bez `jest-dom` i bez zmian `vite.config.ts` | zatwierdzone |
+| 2026-12-09 | T04: walidacja przedmiotu w `domain/subject.ts`; use-case'y jako serwis `createSubjectService({ repos, now, newId })`; UI dostaje serwisy przez kontekst React, `main.tsx` jest jedynym miejscem składania storage | zatwierdzone |
+| 2026-12-09 | T04: teksty UI po polsku, wpisane w komponentach (bez biblioteki i18n w MVP); nazwa przedmiotu unikalna wśród aktywnych bez względu na wielkość liter, kolor zapisywany małymi literami | zatwierdzone |

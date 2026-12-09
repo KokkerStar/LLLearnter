@@ -1,6 +1,6 @@
 # T04 — Przedmioty: walidacja, use-case'y i widok CRUD
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -15,7 +15,7 @@ Użytkownik w przeglądarce dodaje, edytuje, archiwizuje i przywraca przedmioty;
 
 ## Kroki
 
-Plan wdrożenia krok po kroku: `T04-subjects.plan.md` — Architekt dopisze go po akceptacji specyfikacji. Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T04-subjects.plan.md`](T04-subjects.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
