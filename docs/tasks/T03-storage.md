@@ -1,6 +1,6 @@
 # T03 — Storage: repozytoria, in-memory i IndexedDB
 
-**Status:** approved (start po merge PR #8 do `main`)
+**Status:** done (gałąź `t03-storage`, review Architekta 2026-12-09)
 
 ## Cel
 
