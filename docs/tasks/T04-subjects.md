@@ -1,6 +1,6 @@
 # T04 — Przedmioty: walidacja, use-case'y i widok CRUD
 
-**Status:** approved
+**Status:** done (gałąź `t04-subjects`, review Architekta 2026-12-09)
 
 ## Cel
 
