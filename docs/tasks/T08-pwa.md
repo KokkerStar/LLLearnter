@@ -1,6 +1,6 @@
 # T08 — PWA: instalacja i działanie offline
 
-**Status:** approved
+**Status:** done (PR #27, review Architekta 2026-12-09)
 
 ## Cel
 
