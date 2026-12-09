@@ -29,6 +29,16 @@ export function normalizeSubjectInput(input: SubjectInput): SubjectInput {
   return normalized;
 }
 
+export function isNameTaken(name: string, existing: Subject[], selfId?: string): boolean {
+  const targetName = name.trim().toLowerCase();
+  return existing.some(
+    (item) =>
+      item.archivedAt === undefined &&
+      item.id !== selfId &&
+      item.name.trim().toLowerCase() === targetName,
+  );
+}
+
 export function validateSubjectInput(
   input: SubjectInput,
   existing: Subject[],
@@ -41,17 +51,8 @@ export function validateSubjectInput(
     errors.name = 'nameRequired';
   } else if (normalized.name.length > SUBJECT_NAME_MAX) {
     errors.name = 'nameTooLong';
-  } else {
-    const targetName = normalized.name.toLowerCase();
-    const hasDuplicate = existing.some(
-      (item) =>
-        item.archivedAt === undefined &&
-        item.id !== selfId &&
-        item.name.trim().toLowerCase() === targetName,
-    );
-    if (hasDuplicate) {
-      errors.name = 'nameTaken';
-    }
+  } else if (isNameTaken(normalized.name, existing, selfId)) {
+    errors.name = 'nameTaken';
   }
 
   if (!HEX_COLOR_RE.test(normalized.color)) {
