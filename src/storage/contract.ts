@@ -1,0 +1,237 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { StudySession, Subject } from '../domain/index.ts';
+import type { Repositories } from './types.ts';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+function subject(overrides: Partial<Subject> = {}): Subject {
+  return {
+    id: 'sub-1',
+    name: 'Mathematics',
+    color: '#3b82f6',
+    createdAt: 1_000,
+    ...overrides,
+  };
+}
+
+function session(overrides: Partial<StudySession> = {}): StudySession {
+  return {
+    id: 'ses-1',
+    subjectId: 'sub-1',
+    startedAt: 10_000,
+    pausedMs: 0,
+    source: 'timer',
+    ...overrides,
+  };
+}
+
+export function runRepositoryContract(name: string, create: () => Promise<Repositories>): void {
+  describe(name, () => {
+    let repos: Repositories;
+
+    beforeEach(async () => {
+      repos = await create();
+    });
+
+    afterEach(() => {
+      repos.close();
+    });
+
+    it('S1: returns empty results on an empty database', async () => {
+      expect(await repos.subjects.list()).toEqual([]);
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([]);
+      expect(await repos.subjects.get('x')).toBeUndefined();
+
+      expect(await repos.sessions.listAll()).toEqual([]);
+      expect(await repos.sessions.listOverlapping(0, 100_000)).toEqual([]);
+      expect(await repos.sessions.getActive()).toBeUndefined();
+      expect(await repos.sessions.get('x')).toBeUndefined();
+    });
+
+    it('S2: saves and retrieves subjects and sessions with and without optional fields', async () => {
+      const minimalSubject = subject({ id: 'sub-min' });
+      const fullSubject = subject({
+        id: 'sub-full',
+        name: 'Physics',
+        color: '#ef4444',
+        weeklyGoalMinutes: 300,
+        archivedAt: 2_000,
+        createdAt: 1_500,
+      });
+
+      const minimalSession = session({ id: 'ses-min', subjectId: 'sub-min' });
+      const fullSession = session({
+        id: 'ses-full',
+        subjectId: 'sub-full',
+        startedAt: 20_000,
+        endedAt: 50_000,
+        pausedMs: 5_000,
+        pausedAt: 35_000,
+        source: 'manual',
+        note: 'Chapter 3 exercises',
+      });
+
+      await repos.subjects.save(minimalSubject);
+      await repos.subjects.save(fullSubject);
+      await repos.sessions.save(minimalSession);
+      await repos.sessions.save(fullSession);
+
+      expect(await repos.subjects.get('sub-min')).toEqual(minimalSubject);
+      expect(await repos.subjects.get('sub-full')).toEqual(fullSubject);
+      expect(await repos.sessions.get('ses-min')).toEqual(minimalSession);
+      expect(await repos.sessions.get('ses-full')).toEqual(fullSession);
+    });
+
+    it('S3: upserts when saving twice with the same id', async () => {
+      await repos.subjects.save(subject({ id: 'sub-1', name: 'Old Name', color: '#111111' }));
+      const updatedSubject = subject({
+        id: 'sub-1',
+        name: 'New Name',
+        color: '#222222',
+        weeklyGoalMinutes: 180,
+      });
+      await repos.subjects.save(updatedSubject);
+
+      expect(await repos.subjects.get('sub-1')).toEqual(updatedSubject);
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([updatedSubject]);
+
+      await repos.sessions.save(session({ id: 'ses-1', pausedMs: 0 }));
+      const updatedSession = session({
+        id: 'ses-1',
+        pausedMs: 1_200,
+        endedAt: 25_000,
+        note: 'Updated',
+      });
+      await repos.sessions.save(updatedSession);
+
+      expect(await repos.sessions.get('ses-1')).toEqual(updatedSession);
+      expect(await repos.sessions.listAll()).toEqual([updatedSession]);
+    });
+
+    it('S4: excludes archived subjects by default and includes them when requested', async () => {
+      const active = subject({ id: 'sub-active', name: 'Active', createdAt: 1_000 });
+      const archived = subject({
+        id: 'sub-archived',
+        name: 'Archived',
+        createdAt: 2_000,
+        archivedAt: 3_000,
+      });
+
+      await repos.subjects.save(active);
+      await repos.subjects.save(archived);
+
+      expect(await repos.subjects.list()).toEqual([active]);
+      expect(await repos.subjects.list({ includeArchived: false })).toEqual([active]);
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([active, archived]);
+    });
+
+    it('S5: sorts subjects by createdAt and sessions by startedAt ascending', async () => {
+      const subC = subject({ id: 'sub-c', createdAt: 3_000 });
+      const subA = subject({ id: 'sub-a', createdAt: 1_000 });
+      const subB = subject({ id: 'sub-b', createdAt: 2_000 });
+
+      await repos.subjects.save(subC);
+      await repos.subjects.save(subA);
+      await repos.subjects.save(subB);
+
+      expect((await repos.subjects.list()).map((item) => item.id)).toEqual([
+        'sub-a',
+        'sub-b',
+        'sub-c',
+      ]);
+
+      const sesC = session({ id: 'ses-c', startedAt: 30_000, endedAt: 35_000 });
+      const sesA = session({ id: 'ses-a', startedAt: 10_000, endedAt: 15_000 });
+      const sesB = session({ id: 'ses-b', startedAt: 20_000, endedAt: 25_000 });
+
+      await repos.sessions.save(sesC);
+      await repos.sessions.save(sesA);
+      await repos.sessions.save(sesB);
+
+      expect((await repos.sessions.listAll()).map((item) => item.id)).toEqual([
+        'ses-a',
+        'ses-b',
+        'ses-c',
+      ]);
+      expect((await repos.sessions.listOverlapping(0, 100_000)).map((item) => item.id)).toEqual([
+        'ses-a',
+        'ses-b',
+        'ses-c',
+      ]);
+    });
+
+    it('S6: returns sessions overlapping [from, to) sorted by startedAt', async () => {
+      const T = Date.UTC(2026, 5, 14, 12, 0);
+      const from = T;
+      const to = T + 10 * HOUR_MS;
+
+      const items: StudySession[] = [
+        session({ id: 'a', startedAt: T - HOUR_MS, endedAt: T + HOUR_MS }),
+        session({ id: 'b', startedAt: T - 2 * HOUR_MS, endedAt: T }),
+        session({ id: 'c', startedAt: T + 10 * HOUR_MS, endedAt: T + 11 * HOUR_MS }),
+        session({ id: 'd', startedAt: T + 5 * HOUR_MS }),
+        session({ id: 'e', startedAt: T - 5 * HOUR_MS }),
+      ];
+
+      for (const item of items) {
+        await repos.sessions.save(item);
+      }
+
+      const overlapping = await repos.sessions.listOverlapping(from, to);
+      expect(overlapping.map((item) => item.id)).toEqual(['e', 'a', 'd']);
+    });
+
+    it('S7: returns active session without endedAt and undefined once finished', async () => {
+      const finished = session({ id: 'ses-done', startedAt: 1_000, endedAt: 2_000 });
+      const active = session({ id: 'ses-active', startedAt: 3_000 });
+
+      await repos.sessions.save(finished);
+      await repos.sessions.save(active);
+
+      expect(await repos.sessions.getActive()).toEqual(active);
+
+      await repos.sessions.save({ ...active, endedAt: 4_000 });
+
+      expect(await repos.sessions.getActive()).toBeUndefined();
+    });
+
+    it('S8: deletes existing session and ignores missing id', async () => {
+      const item = session({ id: 'ses-del', startedAt: 5_000, endedAt: 6_000 });
+      await repos.sessions.save(item);
+
+      await repos.sessions.delete('ses-del');
+
+      expect(await repos.sessions.get('ses-del')).toBeUndefined();
+      expect(await repos.sessions.listAll()).toEqual([]);
+
+      await expect(repos.sessions.delete('does-not-exist')).resolves.toBeUndefined();
+    });
+
+    it('S9: isolates stored records from external mutations after save and get', async () => {
+      const subInput = subject({ id: 'sub-iso', name: 'Original Subject' });
+      const sesInput = session({ id: 'ses-iso', note: 'Original Note' });
+
+      await repos.subjects.save(subInput);
+      await repos.sessions.save(sesInput);
+
+      subInput.name = 'Mutated Input';
+      sesInput.note = 'Mutated Note';
+
+      const fetchedSub = await repos.subjects.get('sub-iso');
+      const fetchedSes = await repos.sessions.get('ses-iso');
+
+      expect(fetchedSub?.name).toBe('Original Subject');
+      expect(fetchedSes?.note).toBe('Original Note');
+
+      if (fetchedSub) {
+        fetchedSub.name = 'Mutated After Get';
+      }
+      if (fetchedSes) {
+        fetchedSes.note = 'Mutated After Get';
+      }
+
+      expect((await repos.subjects.get('sub-iso'))?.name).toBe('Original Subject');
+      expect((await repos.sessions.get('ses-iso'))?.note).toBe('Original Note');
+    });
+  });
+}

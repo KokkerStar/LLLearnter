@@ -1,0 +1,73 @@
+import type { StudySession, Subject } from '../domain/index.ts';
+import type { Repositories, SessionRepository, SubjectRepository } from './types.ts';
+
+export function createMemoryRepositories(): Repositories {
+  const subjectStore = new Map<string, Subject>();
+  const sessionStore = new Map<string, StudySession>();
+
+  const subjects: SubjectRepository = {
+    async list(opts) {
+      const includeArchived = opts?.includeArchived ?? false;
+      const items = [...subjectStore.values()].filter(
+        (item) => includeArchived || item.archivedAt === undefined,
+      );
+      items.sort((a, b) => a.createdAt - b.createdAt);
+      return items.map((item) => structuredClone(item));
+    },
+
+    async get(id) {
+      const item = subjectStore.get(id);
+      return item ? structuredClone(item) : undefined;
+    },
+
+    async save(subject) {
+      subjectStore.set(subject.id, structuredClone(subject));
+    },
+  };
+
+  const sessions: SessionRepository = {
+    async listAll() {
+      const items = [...sessionStore.values()];
+      items.sort((a, b) => a.startedAt - b.startedAt);
+      return items.map((item) => structuredClone(item));
+    },
+
+    async listOverlapping(from, to) {
+      const items = [...sessionStore.values()].filter(
+        (item) => item.startedAt < to && (item.endedAt ?? Infinity) > from,
+      );
+      items.sort((a, b) => a.startedAt - b.startedAt);
+      return items.map((item) => structuredClone(item));
+    },
+
+    async get(id) {
+      const item = sessionStore.get(id);
+      return item ? structuredClone(item) : undefined;
+    },
+
+    async getActive() {
+      for (const item of sessionStore.values()) {
+        if (item.endedAt === undefined) {
+          return structuredClone(item);
+        }
+      }
+      return undefined;
+    },
+
+    async save(session) {
+      sessionStore.set(session.id, structuredClone(session));
+    },
+
+    async delete(id) {
+      sessionStore.delete(id);
+    },
+  };
+
+  return {
+    subjects,
+    sessions,
+    close() {
+      // No external resources to release for in-memory repositories.
+    },
+  };
+}
