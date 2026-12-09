@@ -1,6 +1,7 @@
 import type { AppServices } from '../app/index.ts';
 import { ActivityPage } from './activity/ActivityPage.tsx';
 import { AppServicesContext } from './appServices.ts';
+import { DataPage } from './data/DataPage.tsx';
 import { WeeklyGoalsPage } from './goals/WeeklyGoalsPage.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
 import { SubjectsPage } from './subjects/SubjectsPage.tsx';
@@ -25,6 +26,7 @@ export function App({ services }: AppProps) {
           <SummaryPage />
           <SessionsPage />
           <SubjectsPage />
+          <DataPage />
         </div>
       </main>
     </AppServicesContext>
