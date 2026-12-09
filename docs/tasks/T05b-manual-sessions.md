@@ -1,6 +1,6 @@
 # T05b — Historia sesji: ręczne dodanie, korekta, usunięcie
 
-**Status:** approved
+**Status:** done (PR #18, review Architekta 2026-12-09; poprawka błędu edycji czasu: T05c)
 
 ## Cel
 
