@@ -9,18 +9,20 @@ Jedno źródło prawdy dla zakresu, modelu danych, stacku i decyzji. Status każ
 3. Heatmapa dziennej aktywności (minuty/dzień, skala intensywności).
 4. Podsumowania: dziś / 7 dni / 30 dni / łącznie, podział na przedmioty.
 5. Trwały zapis danych.
+6. Responsywny UI: telefon i desktop.
 
-Poza MVP (architektura ma je umożliwić bez przebudowy): cele i powiadomienia, statystyki zaawansowane, konto i synchronizacja, eksport danych.
+Pierwszy krok po MVP: PWA (instalowalność, offline). Później (architektura ma je umożliwić bez przebudowy): cele i powiadomienia, statystyki zaawansowane, konto i synchronizacja, eksport danych.
 
-## Stack [propozycja]
+## Stack [zatwierdzone]
 
-- Web SPA: **React + TypeScript (strict) + Vite**.
+- Web SPA: **React + TypeScript (strict) + Vite**, responsywna.
+- Node.js **26 LTS** (`.nvmrc`), instalowany przez `fnm`.
 - Storage: **lokalnie w IndexedDB** (biblioteka `idb` albo Dexie — wybór w T03), za interfejsami repozytoriów; backend/sync w późniejszym etapie jako kolejna implementacja tych samych interfejsów.
 - Testy: **Vitest** (domena + repozytoria), React Testing Library (komponenty).
 - Lint/format: ESLint + Prettier.
 - Daty: czyste funkcje na timestampach + `Intl`; biblioteka dat (np. `date-fns` + `date-fns-tz`) tylko jeśli T02 pokaże potrzebę.
 
-## Architektura [propozycja]
+## Architektura [zatwierdzone]
 
 ```
 src/
@@ -64,39 +66,42 @@ type DailySummary = {    // wyliczane, nie zapisywane
 
 Czas efektywny sesji = `endedAt − startedAt − pausedMs`. Przechowujemy instanty UTC; dzień liczymy przy agregacji w strefie użytkownika.
 
-## Przypadki brzegowe [propozycja]
+## Przypadki brzegowe [zatwierdzone]
 
 - **Pusty stan** — każdy widok ma zdefiniowany ekran bez danych; agregacje zwracają zera, nie `undefined`.
 - **Dzień z 0 minut** — heatmapa i podsumowania zawierają każdy dzień zakresu, także z `totalMinutes: 0`.
 - **Granica dnia / strefa czasowa** — sesja przechodząca przez północ dzielona proporcjonalnie na dni lokalne; dni liczone przez `Intl` w bieżącej strefie (obsługa DST: doba 23/25 h).
-- **Usunięcie przedmiotu z sesjami** — domyślnie archiwizacja (sesje zostają w statystykach). Twarde usunięcie: tylko z potwierdzeniem i kaskadowo usuwa sesje.
+- **Usunięcie przedmiotu z sesjami** — w MVP tylko archiwizacja: przedmiot znika z wyboru do nowych sesji, jego sesje zostają w statystykach; przywrócenie z archiwum możliwe.
 - **Bardzo długa sesja** — jedna aktywna sesja naraz; sesja > 12 h przy stopie wymaga potwierdzenia/korekty czasu końca; timer odtwarza stan po przeładowaniu strony z `startedAt`/`pausedAt`.
 - **Ręczna sesja** — `endedAt > startedAt`, brak nakładania się z innymi sesjami tego samego przedmiotu.
 
-## Etapy i zadania [propozycja]
+## Etapy i zadania [zatwierdzone]
 
 | ID  | Zadanie | Zależy od |
 | --- | ------- | --------- |
-| T01 | Szkielet projektu (Vite + React + TS + Vitest + ESLint) | akceptacja stacku |
+| T01 | Środowisko Node + szkielet projektu (Vite + React + TS + Vitest + ESLint) | — |
 | T02 | Domena: typy + agregacje (dzień lokalny, `DailySummary`, podsumowania okresów, heatmapa, streak) z testami przypadków brzegowych | T01 |
 | T03 | Storage: interfejsy repozytoriów + implementacja in-memory + IndexedDB | T02 |
 | T04 | Use-case'y przedmiotów + UI CRUD przedmiotów | T03 |
 | T05 | Timer sesji (start/pauza/stop, odtwarzanie po reload) + ręczne sesje | T04 |
 | T06 | Widok heatmapy | T02, T05 |
 | T07 | Widok podsumowań | T02, T05 |
+| T08 | PWA: manifest + service worker (pierwszy krok po MVP) | T07 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
 ## Skille kandydaci
 
-Wynik `find-skills` (skills.sh, 2026-12-09). Instalacja po akceptacji stacku przez Dawida.
+Wynik `find-skills` (skills.sh, 2026-12-09). Włączone skille: `AGENTS.md` → „Skille”. Poniższe dodajemy, gdy pojawi się potrzeba, po akceptacji Dawida.
 
-| Skill | Instalacje | Po co |
-| ----- | ---------- | ----- |
-| `mattpocock/skills@tdd` | 1.3M | pętla red-green-refactor dla domeny (T02) |
-| `vercel-labs/agent-skills@vercel-react-best-practices` | 973K | wzorce i wydajność React (T04+) |
-| `anthropics/skills@frontend-design` | 1.2M | spójny wygląd UI (T04+) |
-| `anthropics/skills@webapp-testing` | — (oficjalne źródło) | testy aplikacji webowej w przeglądarce |
+| Skill | Instalacje | Kiedy warto |
+| ----- | ---------- | ----------- |
+| `obra/superpowers@verification-before-completion` | 308K | gdy raporty Budowniczego deklarują ✅ bez dowodu |
+| `obra/superpowers@systematic-debugging` | 368K | przy pierwszym trudnym błędzie |
+| `anthropics/skills@webapp-testing` | 228K | od T04: testy UI w przeglądarce (Playwright) |
+| `wshobson/agents@typescript-advanced-types` | — | gdy typy domeny urosną (unie dyskryminowane) |
+
+IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacji lub nieznane źródła). Wzorzec repozytorium definiuje T03.
 
 ## Decyzje
 
@@ -104,3 +109,9 @@ Wynik `find-skills` (skills.sh, 2026-12-09). Instalacja po akceptacji stacku prz
 | ---- | ------- | ------ |
 | 2026-12-09 | Role Architekt/Budowniczy/Dawid i formaty pracy wg `AGENTS.md` | zatwierdzone |
 | 2026-12-09 | Skille `writing-for-agents` i `find-skills` w `.claude/skills/` | zatwierdzone |
+| 2026-12-09 | Stack: React + TS + Vite + Vitest; storage lokalny IndexedDB za repozytoriami | zatwierdzone |
+| 2026-12-09 | Najpierw responsywna aplikacja web; PWA jako krok po MVP (T08) | zatwierdzone |
+| 2026-12-09 | Przedmioty archiwizowane zamiast usuwania; sesja > 12 h wymaga potwierdzenia | zatwierdzone |
+| 2026-12-09 | Skille `tdd`, `vercel-react-best-practices`, `frontend-design` w `.claude/skills/` | zatwierdzone |
+| 2026-12-09 | Skill `writing-plans` dla Architekta (dopasowany do formatu `docs/tasks/`) | propozycja |
+| 2026-12-09 | Node 26 LTS przez `fnm` | propozycja |

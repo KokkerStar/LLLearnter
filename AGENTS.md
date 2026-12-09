@@ -15,7 +15,7 @@ Aplikacja wspierająca regularną naukę: timer sesji nauki per przedmiot, heatm
 ## Przepływ pracy
 
 1. Architekt pisze zadanie `docs/tasks/TNN-<slug>.md` w formacie specyfikacji (niżej). Status `proposed`.
-2. Dawid akceptuje → status `approved`. Budowniczy bierze tylko zadania `approved`.
+2. Dawid akceptuje: merge PR ze specyfikacją o statusie `approved` albo zmiana statusu na jego prośbę. Budowniczy bierze tylko zadania `approved`, które są na `main`.
 3. Budowniczy realizuje zadanie na osobnej gałęzi, otwiera PR i dołącza raport.
 4. Architekt robi review względem kryteriów akceptacji → poprawki albo rekomendacja merge. Merge robi Dawid.
 5. Decyzja, która zmienia architekturę, model danych lub zakres → wpis w `PLAN.md` (sekcja „Decyzje”) w tym samym PR.
@@ -29,6 +29,7 @@ Plik `docs/tasks/TNN-<slug>.md`, sekcje w tej kolejności:
 - **Status** — `proposed` | `approved` | `done`.
 - **Cel** — jedno–dwa zdania: jaki efekt istnieje po zadaniu.
 - **Kontekst** — wskaźniki do `PLAN.md` / innych plików; bez kopiowania ich treści.
+- **Kroki** (opcjonalnie) — kolejne kroki, każdy kończy sprawdzalny warunek.
 - **Pliki** — pełna lista plików do utworzenia/zmiany. Wszystko poza listą pozostaje nietknięte.
 - **Ograniczenia** — twarde granice (biblioteki, API, czego nie ruszać).
 - **Kryteria akceptacji** — lista sprawdzalnych warunków (komenda + oczekiwany wynik albo obserwowalne zachowanie). Zadanie jest skończone, gdy każdy punkt jest spełniony.
@@ -48,12 +49,29 @@ Cel i kontekst / Proponowane decyzje / Zadanie dla Budowniczego / Ryzyka i otwar
 
 ## Skille
 
-Skille projektu leżą w `.claude/skills/`.
+Skille projektu leżą w `.claude/skills/`. Kto, kiedy i po co:
 
-- **writing-for-agents** — stosuj do każdego dokumentu czytanego przez agenta: `AGENTS.md`, `PLAN.md`, specyfikacje zadań, prompty dla Budowniczego. Zwięźle, pozytywnie sformułowane zachowanie docelowe, każdy krok kończy sprawdzalne kryterium, jedno źródło prawdy (wskaźnik zamiast kopii).
-- **find-skills** — uruchom przed wyborem biblioteki, wzorca lub architektury oraz przy nietypowym problemie: `npx skills find <zapytanie>` i ranking [skills.sh](https://skills.sh/). Rekomenduj skille z 1K+ instalacji i z zaufanych źródeł; znaleziony skill wpisz do zadania w sekcji „Kontekst”. Instalacja nowego skilla do repo wymaga akceptacji Dawida.
+| Skill | Kto | Kiedy |
+| ----- | --- | ----- |
+| `writing-for-agents` | Architekt | każdy dokument czytany przez agenta: `AGENTS.md`, `PLAN.md`, specyfikacje, prompty dla Budowniczego |
+| `writing-plans` | Architekt | rozbicie etapu na zadania: mapa plików, rozmiar zadania, „Review Focus” |
+| `find-skills` | obaj | przed wyborem biblioteki, wzorca lub architektury i przy nietypowym problemie |
+| `tdd` | Budowniczy | każda zmiana w `src/domain/` i `src/storage/`: najpierw test czerwony, potem zielony |
+| `vercel-react-best-practices` | Budowniczy, Architekt w review | komponenty i hooki w `src/ui/` |
+| `frontend-design` | Budowniczy | nowy widok lub zmiana wyglądu w `src/ui/` |
 
-Kandydaci do dodania (czekają na decyzję o stacku): lista w [`PLAN.md`](PLAN.md#skille-kandydaci).
+Dopasowanie do naszego workflow:
+
+- **writing-plans** — wynik zawsze trafia do `docs/tasks/TNN-<slug>.md` w formacie specyfikacji (niżej). Kod w specyfikacji: sygnatury, typy i przypadki testowe; implementację pisze Budowniczy. Odwołania skilla do `superpowers:*` i `docs/superpowers/plans/` pomijamy.
+- **vercel-react-best-practices** — stosuj reguły dla React SPA; reguły Next.js / server (`server-*`, RSC) pomijamy.
+- **frontend-design** — MVP: prosty, czytelny, responsywny UI (telefon + desktop); jeden spójny motyw, bez dodatkowych bibliotek UI bez decyzji w `PLAN.md`.
+- **find-skills** — `npx skills find <zapytanie>` i [skills.sh](https://skills.sh/). Rekomenduj skille z 1K+ instalacji z zaufanych źródeł; znaleziony skill wpisz w sekcji „Kontekst” zadania. Dodanie skilla do repo wymaga akceptacji Dawida i wpisu w tabeli powyżej.
+
+Kandydaci na później: [`PLAN.md`](PLAN.md#skille-kandydaci).
+
+## Środowisko
+
+Node.js w wersji z `.nvmrc`, zarządzany przez `fnm` (instrukcja: `docs/tasks/T01-scaffold.md`, krok 0). Komendy projektu: skrypty w `package.json`.
 
 ## Zasady jakości
 
