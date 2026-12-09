@@ -1,6 +1,6 @@
 # T06 — Widok heatmapy aktywności
 
-**Status:** approved
+**Status:** done (PR #22, review Architekta 2026-12-09)
 
 ## Cel
 

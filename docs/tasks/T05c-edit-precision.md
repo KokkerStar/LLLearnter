@@ -1,6 +1,6 @@
 # T05c — Edycja sesji zachowuje sekundy
 
-**Status:** approved
+**Status:** done (PR #21, review Architekta 2026-12-09)
 
 ## Cel
 
