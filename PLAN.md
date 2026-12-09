@@ -89,7 +89,8 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T04 | Use-case'y przedmiotów + UI CRUD przedmiotów | T03 |
 | T05 | Timer sesji (start/pauza/wznów/stop, odtwarzanie po reload, potwierdzenie > 12 h) | T04 |
 | T05b | Historia sesji: ręczne dodanie, korekta, usunięcie | T05 |
-| T06 | Widok heatmapy | T02, T05 |
+| T05c | Edycja sesji zachowuje sekundy (poprawka z review T05b) | T05b |
+| T06 | Widok heatmapy | T02, T05, T05c |
 | T07 | Widok podsumowań | T02, T05 |
 | T08 | PWA: manifest + service worker (pierwszy krok po MVP) | T07 |
 
@@ -134,3 +135,8 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T05b: reguły poprawności sesji (zakres, przyszłość, nakładanie w obrębie przedmiotu, > 12 h) w `domain/sessionInput.ts`, wspólne dla dodania i korekty (także sesji z timera) | zatwierdzone |
 | 2026-12-09 | T05b: sesje można usuwać (po potwierdzeniu w UI); przedmioty nadal tylko archiwizujemy | zatwierdzone |
 | 2026-12-09 | T05b: wspólny `ChangeEmitter` sesji dla timera i historii; historia pokazuje 20 ostatnich zakończonych sesji | zatwierdzone |
+| 2026-12-09 | T05c: pole czasu bez zmian w formularzu sesji zachowuje oryginalny czas (ms); `datetime-local` zostaje z dokładnością do minuty | propozycja |
+| 2026-12-09 | T06: heatmapa 53 tygodni (bieżący + 52), tydzień od poniedziałku, mapa jako `<table>` HTML/CSS bez biblioteki wykresów; na telefonie przewijany kontener ustawiony na bieżący tydzień | propozycja |
+| 2026-12-09 | T06: poziomy z `DEFAULT_LEVEL_THRESHOLDS_MIN` (1/30/60/120 min); kolory jednego odcienia (niebieski, jasny → ciemny); każda komórka ma tekst „data: czas”, legenda i liczby obok mapy | propozycja |
+| 2026-12-09 | T06: w tym samym widoku obecna i najdłuższa seria (z całej historii), aktywne dni i łączny czas (z zakresu mapy) | propozycja |
+| 2026-12-09 | T06: strefa użytkownika jako `AppDeps.timeZone?: () => string` (domyślnie strefa przeglądarki z `Intl`); typ widoku `HeatmapColumn` w `domain/calendar.ts` | propozycja |
