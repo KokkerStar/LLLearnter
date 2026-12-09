@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_LEVEL_THRESHOLDS_MIN,
-  currentStreak,
-  heatmap,
-  longestStreak,
-} from './activity.ts';
+import { DEFAULT_LEVEL_THRESHOLDS_MIN, currentStreak, heatmap, longestStreak } from './activity.ts';
 import type { DailySummary } from './types.ts';
 
 const MIN = 60_000;
