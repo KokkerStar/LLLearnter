@@ -1,6 +1,6 @@
 # T05b — Historia sesji: ręczne dodanie, korekta, usunięcie
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ Użytkownik widzi listę ostatnich zakończonych sesji, dodaje sesję ręcznie, 
 
 ## Kroki
 
-Plan wdrożenia: `T05b-manual-sessions.plan.md` — Architekt dopisze go po akceptacji specyfikacji. Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T05b-manual-sessions.plan.md`](T05b-manual-sessions.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
@@ -60,6 +60,9 @@ export type AppServices = { subjects: SubjectService; timer: TimerService; sessi
 
 // src/ui/format.ts — dodatkowo
 export function formatDateTime(ms: number): string; // 'DD.MM.YYYY HH:mm', czas lokalny przeglądarki
+
+// src/ui/subjects/useSubjectList.ts — zmiana zwracanego typu
+export function useSubjectList(): { subjects: Subject[]; loaded: boolean; error: boolean };
 ```
 
 Reguły domeny:
