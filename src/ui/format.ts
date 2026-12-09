@@ -1,3 +1,5 @@
+import type { DateKey } from '../domain/index.ts';
+
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -36,4 +38,22 @@ export function fromDateTimeLocalValue(value: string): number | undefined {
   }
   const timestamp = new Date(value).getTime();
   return Number.isNaN(timestamp) ? undefined : timestamp;
+}
+
+export function formatDuration(ms: number): string {
+  const totalMinutes = Math.floor(Math.max(0, ms) / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) {
+    return `${minutes} min`;
+  }
+  if (minutes === 0) {
+    return `${hours} h`;
+  }
+  return `${hours} h ${minutes} min`;
+}
+
+export function formatDateKey(date: DateKey): string {
+  const [year, month, day] = date.split('-');
+  return `${day}.${month}.${year}`;
 }

@@ -282,7 +282,7 @@ describe('SessionsPage', () => {
     cleanup();
 
     await renderApp(async ({ repos: nextRepos }) => {
-      vi.spyOn(nextRepos.sessions, 'listAll').mockRejectedValueOnce(new Error('db'));
+      vi.spyOn(nextRepos.sessions, 'listAll').mockRejectedValue(new Error('db'));
     });
 
     const failedHistoryRegion = screen.getByRole('region', { name: 'Historia sesji' });
