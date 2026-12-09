@@ -1,6 +1,6 @@
 # T01 — Środowisko Node i szkielet projektu
 
-**Status:** approved (wiąże po merge PR z tą specyfikacją)
+**Status:** done (gałąź `t01-scaffold`, review Architekta 2026-12-09)
 
 ## Cel
 

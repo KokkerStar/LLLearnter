@@ -1,6 +1,6 @@
 # T02 — Domena: czas lokalny, sesje, podsumowania, heatmapa, streak
 
-**Status:** proposed (szkic; start po zakończeniu T01 i akceptacji Dawida)
+**Status:** approved (start po merge `t01-scaffold` do `main`)
 
 ## Cel
 
@@ -15,14 +15,7 @@
 
 ## Kroki
 
-Kolejność = kolejność cykli TDD. Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
-
-1. Typy (`types.ts`).
-2. Czas lokalny (`time.ts`).
-3. Sesje (`session.ts`).
-4. Dzienne podsumowania i okresy (`summary.ts`).
-5. Heatmapa i streak (`activity.ts`).
-6. Eksporty (`index.ts`).
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T02-domain.plan.md`](T02-domain.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
@@ -61,8 +54,8 @@ export function longestStreak(summaries: DailySummary[]): number;
 Reguły:
 
 - **`effectiveMs`** — wzór z `PLAN.md`; wynik ≥ 0.
-- **`splitByDay`** — czas efektywny rozdzielony na dni lokalne proporcjonalnie do udziału czasu zegarowego (`startedAt` → koniec) w każdym dniu. Suma części = `effectiveMs`. Sesja w jednym dniu → jeden element.
-- **`dailySummaries`** — jeden element na każdy dzień `from..to` (także `totalMs: 0`, `bySubjectMs: {}`); sesje dowolnych przedmiotów (także zarchiwizowanych i nieznanych) wliczane; `totalMs` = suma `bySubjectMs`.
+- **`splitByDay`** — czas efektywny rozdzielony na dni lokalne proporcjonalnie do udziału czasu zegarowego (`startedAt` → koniec) w każdym dniu. Suma części = `effectiveMs`. Sesja w jednym dniu → jeden element. `effectiveMs` = 0 → `[]`.
+- **`dailySummaries`** — liczy tylko części sesji (z `splitByDay`) z dni `from..to`; jeden element na każdy dzień `from..to` (także `totalMs: 0`, `bySubjectMs: {}`); sesje dowolnych przedmiotów (także zarchiwizowanych i nieznanych) wliczane; `totalMs` = suma `bySubjectMs`.
 - **`periodSummary`** — `today`: dzień `now`; `7d`: dziś + 6 poprzednich; `30d`: dziś + 29 poprzednich; `all`: od dnia najwcześniejszej sesji do dziś (brak sesji → `from = to = dziś`, zera).
 - **`heatmap`** — `level` = liczba progów ≤ `totalMs` w minutach (0 min → 0).
 - **`currentStreak`** — liczba kolejnych dni z `totalMs > 0` kończących się dziś; gdy dziś = 0, liczona do wczoraj (seria nadal trwa). Brak danych → 0.
@@ -119,6 +112,10 @@ Usuń: `src/domain/smoke.test.ts`.
 | E15 | dziś > 0, wczoraj 0 | `currentStreak` → 1 |
 | E16 | progi domyślne: 0, 1, 29, 30, 119, 120 min | poziomy 0, 1, 1, 2, 3, 4 |
 | E17 | dwa przedmioty tego samego dnia | `totalMs` = suma `bySubjectMs` |
+| E18 | `endedAt < startedAt` albo `pausedMs` > czas trwania | `effectiveMs` → 0; `splitByDay` → `[]` |
+| E19 | sesja 23:30–00:30, zakres `from = to =` dzień 2 | tylko 30 min z dnia 2 |
+| E20 | `dailySummaries` z `from > to` | `[]` |
+| E21 | wejście zamrożone (`Object.freeze`) | funkcje nie rzucają, wynik poprawny (brak mutacji) |
 
 ## Review Focus
 
@@ -126,5 +123,4 @@ Na co Architekt patrzy w review (ryzyka, których tabela może nie złapać):
 
 - Pętla po dniach przez dodawanie 24 h zamiast przez `addDays`/`startOfDay` → błąd w dniach DST.
 - Ułamki ms przy podziale proporcjonalnym → suma części ≠ `effectiveMs` (reszta trafia do ostatniego dnia).
-- `endedAt < startedAt` albo `pausedMs` większe niż czas trwania → wynik ujemny.
-- Mutowanie tablic/obiektów wejściowych.
+- Parsowanie `DateKey` przez `new Date('YYYY-MM-DD')` w strefie maszyny zamiast przez `TZDate`/UTC.
