@@ -1,6 +1,6 @@
 # T03 — Storage: repozytoria, in-memory i IndexedDB
 
-**Status:** proposed (szkic; start po akceptacji Dawida)
+**Status:** approved (start po merge PR #8 do `main`)
 
 ## Cel
 
@@ -13,6 +13,10 @@
 - Przedmioty tylko archiwizujemy (`PLAN.md` → „Przypadki brzegowe”), więc repozytorium przedmiotów nie ma operacji usuwania.
 - Reguła „jedna aktywna sesja naraz” należy do warstwy `app/` (T05); storage tylko udostępnia `getActive`.
 - Pracuj skillem `tdd`. Testy kontraktowe piszesz raz i uruchamiasz dla obu implementacji.
+
+## Kroki
+
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T03-storage.plan.md`](T03-storage.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
