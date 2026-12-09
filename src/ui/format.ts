@@ -10,6 +10,16 @@ export function formatClock(ms: number): string {
   return `${hours}:${pad2(minutes)}:${pad2(seconds)}`;
 }
 
+export function formatDateTime(ms: number): string {
+  const date = new Date(ms);
+  const day = pad2(date.getDate());
+  const month = pad2(date.getMonth() + 1);
+  const year = date.getFullYear();
+  const hours = pad2(date.getHours());
+  const minutes = pad2(date.getMinutes());
+  return `${day}.${month}.${year} ${hours}:${minutes}`;
+}
+
 export function toDateTimeLocalValue(ms: number): string {
   const date = new Date(ms);
   const year = date.getFullYear();

@@ -1,5 +1,6 @@
 import type { AppServices } from '../app/index.ts';
 import { AppServicesContext } from './appServices.ts';
+import { SessionsPage } from './sessions/SessionsPage.tsx';
 import { SubjectsPage } from './subjects/SubjectsPage.tsx';
 import { TimerPanel } from './timer/TimerPanel.tsx';
 
@@ -16,6 +17,7 @@ export function App({ services }: AppProps) {
         </header>
         <div className="app-content">
           <TimerPanel />
+          <SessionsPage />
           <SubjectsPage />
         </div>
       </main>
