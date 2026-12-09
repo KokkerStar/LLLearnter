@@ -1,6 +1,6 @@
 # T09 — Hosting HTTPS na GitHub Pages
 
-**Status:** approved
+**Status:** done (PR #30, review Architekta 2026-12-09; deploy i test na telefonie offline 2026-12-09)
 
 ## Cel
 
