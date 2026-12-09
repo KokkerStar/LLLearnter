@@ -1,6 +1,6 @@
 # T10 — Postęp celu tygodniowego
 
-**Status:** approved
+**Status:** done (PR #32, review Architekta 2026-12-09)
 
 ## Cel
 
