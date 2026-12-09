@@ -6,6 +6,7 @@ import {
   timerState,
   type StudySession,
 } from '../domain/index.ts';
+import type { ChangeEmitter } from './events.ts';
 import type { AppDeps } from './subjects.ts';
 
 export type TimerError =
@@ -26,7 +27,7 @@ export type TimerService = {
   stop(endedAt?: number): Promise<TimerResult>;
 };
 
-export function createTimerService(deps: AppDeps): TimerService {
+export function createTimerService(deps: AppDeps, events?: ChangeEmitter): TimerService {
   const { repos, now, newId } = deps;
 
   return {
@@ -54,6 +55,7 @@ export function createTimerService(deps: AppDeps): TimerService {
       };
 
       await repos.sessions.save(session);
+      events?.emit();
       return { ok: true, session };
     },
 
@@ -69,6 +71,7 @@ export function createTimerService(deps: AppDeps): TimerService {
 
       const paused = pauseSession(active, now());
       await repos.sessions.save(paused);
+      events?.emit();
       return { ok: true, session: paused };
     },
 
@@ -84,6 +87,7 @@ export function createTimerService(deps: AppDeps): TimerService {
 
       const resumed = resumeSession(active, now());
       await repos.sessions.save(resumed);
+      events?.emit();
       return { ok: true, session: resumed };
     },
 
@@ -101,6 +105,7 @@ export function createTimerService(deps: AppDeps): TimerService {
         }
         const stopped = stopSession(active, currentNow);
         await repos.sessions.save(stopped);
+        events?.emit();
         return { ok: true, session: stopped };
       }
 
@@ -110,6 +115,7 @@ export function createTimerService(deps: AppDeps): TimerService {
 
       const stopped = stopSession(active, endedAt);
       await repos.sessions.save(stopped);
+      events?.emit();
       return { ok: true, session: stopped };
     },
   };

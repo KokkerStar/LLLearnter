@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { effectiveMs } from '../domain/index.ts';
 import { createMemoryRepositories } from '../storage/index.ts';
+import { createAppServices } from './index.ts';
 import { createSubjectService } from './subjects.ts';
 import { createTimerService } from './timer.ts';
 
@@ -186,5 +187,32 @@ describe('timer service', () => {
       expect(stopped.session.endedAt).toBeDefined();
     }
     expect(await timer.getActive()).toBeUndefined();
+  });
+
+  it('H7: notifies sessions subscribers via shared ChangeEmitter on every timer save', async () => {
+    let clock = Date.UTC(2026, 5, 14, 12, 0);
+    let seq = 0;
+    const repos = createMemoryRepositories();
+    const services = createAppServices({
+      repos,
+      now: () => clock,
+      newId: () => `id-${++seq}`,
+    });
+
+    const sub = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!sub.ok) return;
+
+    const listener = vi.fn();
+    services.sessions.subscribe(listener);
+
+    await services.timer.start(sub.subject.id);
+    clock += 10 * MIN;
+    await services.timer.pause();
+    clock += 5 * MIN;
+    await services.timer.resume();
+    clock += 15 * MIN;
+    await services.timer.stop();
+
+    expect(listener).toHaveBeenCalledTimes(4);
   });
 });
