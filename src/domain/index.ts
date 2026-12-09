@@ -1,4 +1,5 @@
 export * from './activity.ts';
+export * from './backup.ts';
 export * from './breakdown.ts';
 export * from './calendar.ts';
 export * from './goals.ts';
