@@ -85,6 +85,33 @@ export async function openIndexedDbRepositories(
   return {
     subjects,
     sessions,
+    async replaceAll(data) {
+      const tx = db.transaction(['subjects', 'sessions'], 'readwrite');
+      const pending: Promise<unknown>[] = [];
+      try {
+        const subjectStore = tx.objectStore('subjects');
+        const sessionStore = tx.objectStore('sessions');
+        pending.push(subjectStore.clear(), sessionStore.clear());
+        for (const item of data.subjects) {
+          pending.push(subjectStore.put(item));
+        }
+        for (const item of data.sessions) {
+          pending.push(sessionStore.put(item));
+        }
+        await Promise.all([...pending, tx.done]);
+      } catch (error) {
+        for (const op of pending) {
+          void op.catch(() => undefined);
+        }
+        try {
+          tx.abort();
+        } catch {
+          // Transaction already finished.
+        }
+        await tx.done.catch(() => undefined);
+        throw error;
+      }
+    },
     close() {
       db.close();
     },

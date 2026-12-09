@@ -66,6 +66,32 @@ export function createMemoryRepositories(): Repositories {
   return {
     subjects,
     sessions,
+    async replaceAll(data) {
+      const nextSubjects: Subject[] = [];
+      for (const item of data.subjects) {
+        if (typeof item.id !== 'string' || item.id.length === 0) {
+          throw new Error('Subject id must be a non-empty string');
+        }
+        nextSubjects.push(structuredClone(item));
+      }
+
+      const nextSessions: StudySession[] = [];
+      for (const item of data.sessions) {
+        if (typeof item.id !== 'string' || item.id.length === 0) {
+          throw new Error('Session id must be a non-empty string');
+        }
+        nextSessions.push(structuredClone(item));
+      }
+
+      subjectStore.clear();
+      sessionStore.clear();
+      for (const item of nextSubjects) {
+        subjectStore.set(item.id, item);
+      }
+      for (const item of nextSessions) {
+        sessionStore.set(item.id, item);
+      }
+    },
     close() {
       // No external resources to release for in-memory repositories.
     },
