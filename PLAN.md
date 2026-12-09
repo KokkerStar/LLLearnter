@@ -131,6 +131,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T05: przejścia timera jako czyste funkcje w `domain/timer.ts`; reguły „jedna aktywna sesja” i „> 12 h wymaga potwierdzenia” egzekwuje serwis `app/timer.ts` (jawny `endedAt` = potwierdzenie) | zatwierdzone |
 | 2026-12-09 | T05: `SubjectService.subscribe` + hook `useSubjectList` — widoki współdzielą listę przedmiotów bez biblioteki stanu; `AppServices.now` jako zegar UI | zatwierdzone |
 | 2026-12-09 | T05: błąd zapisu w UI → wspólny komunikat `role="alert"`; komendy kontrolne `Select-String` pomijają `*.test.*` | zatwierdzone |
-| 2026-12-09 | T05b: reguły poprawności sesji (zakres, przyszłość, nakładanie w obrębie przedmiotu, > 12 h) w `domain/sessionInput.ts`, wspólne dla dodania i korekty (także sesji z timera) | propozycja |
-| 2026-12-09 | T05b: sesje można usuwać (po potwierdzeniu w UI); przedmioty nadal tylko archiwizujemy | propozycja |
-| 2026-12-09 | T05b: wspólny `ChangeEmitter` sesji dla timera i historii; historia pokazuje 20 ostatnich zakończonych sesji | propozycja |
+| 2026-12-09 | T05b: reguły poprawności sesji (zakres, przyszłość, nakładanie w obrębie przedmiotu, > 12 h) w `domain/sessionInput.ts`, wspólne dla dodania i korekty (także sesji z timera) | zatwierdzone |
+| 2026-12-09 | T05b: sesje można usuwać (po potwierdzeniu w UI); przedmioty nadal tylko archiwizujemy | zatwierdzone |
+| 2026-12-09 | T05b: wspólny `ChangeEmitter` sesji dla timera i historii; historia pokazuje 20 ostatnich zakończonych sesji | zatwierdzone |
