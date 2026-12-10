@@ -118,6 +118,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T13 | Własne zagadnienia do powtórki przy przedmiocie | T12 |
 | T14 | Edycja i usuwanie własnych zagadnień | T13 |
 | T15 | Szczegóły wybranego dnia na heatmapie | T14 |
+| T16 | Historia celów tygodniowych | T15 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -196,3 +197,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T15: karta pokazuje łączny czas, podział na przedmioty (jak T07, bez pasków) i sesje dnia z godzinami w strefie użytkownika; sesja przez północ w obu dniach z częścią czasu danego dnia i dopiskiem daty; tylko podgląd (edycja sesji zostaje w historii) | zatwierdzone |
 | 2026-12-10 | T15: wyliczenie w nowej czystej funkcji `domain/dayDetail.ts` (te same części co `splitByDay`/heatmapa) i `ActivityService.getDay`; odświeżanie po zdarzeniach sesji oraz co 60 s tylko gdy trwa sesja z timera (`ActivityOverview.running`) | zatwierdzone |
 | 2026-12-10 | Identyfikatory testów: wszystkie litery zajęte, od T15 prefiks z numerem zadania (`T15-D1`) | zatwierdzone |
+| 2026-12-10 | T16: historia 8 ostatnich zakończonych tygodni dla aktywnych przedmiotów z celem, w sekcji „Cele tygodniowe” (znaczniki osiągnięty/nieosiągnięty + „X z Y”); bez bieżącego tygodnia | propozycja |
+| 2026-12-10 | T16: historia porównuje z obecnym celem przedmiotu (cele nie są wersjonowane; bez zmiany modelu danych i `DB_VERSION`); UI mówi to wprost: „Historia według obecnego celu.” | propozycja |
+| 2026-12-10 | T16: tygodnie sprzed utworzenia przedmiotu pominięte (`createdAt < endsAt` tygodnia); sumy przez `GoalsService.getPastWeeks` (jeden odczyt sesji), ocena w czystej `goalHistory` w domenie | propozycja |
