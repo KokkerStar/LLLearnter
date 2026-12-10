@@ -117,6 +117,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T12 | Zagadnienia do powtórki z notatek sesji | T11 |
 | T13 | Własne zagadnienia do powtórki przy przedmiocie | T12 |
 | T14 | Edycja i usuwanie własnych zagadnień | T13 |
+| T15 | Szczegóły wybranego dnia na heatmapie | T14 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -191,3 +192,7 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T14: edycja i usuwanie tylko własnych zagadnień (`ReviewTopic`) w liście „Do powtórki”; notatki sesji nadal zmienia się w historii sesji | zatwierdzone |
 | 2026-12-10 | T14: usunięcie zagadnienia trwałe (`TopicRepository.delete`, bez zmiany `DB_VERSION` i `Backup`), bez okna potwierdzenia, z „Cofnij” przywracającym identyczny obiekt; jeden komunikat „Cofnij” dla „Opanowane” i „Usunięto” | zatwierdzone |
 | 2026-12-10 | T14: opanowane zagadnienia pozostają ukryte (bez widoku archiwum zagadnień); ich edycja i usuwanie poza T14 | zatwierdzone |
+| 2026-12-10 | T15: karta „Szczegóły dnia” pod heatmapą; dzień wybierany kliknięciem/stuknięciem komórki (przycisk w `<td>`), strzałkami (roving tabindex) i przyciskami „‹ ›”; domyślnie dziś; zastępuje decyzję T06 o braku akcji po dotknięciu | zatwierdzone |
+| 2026-12-10 | T15: karta pokazuje łączny czas, podział na przedmioty (jak T07, bez pasków) i sesje dnia z godzinami w strefie użytkownika; sesja przez północ w obu dniach z częścią czasu danego dnia i dopiskiem daty; tylko podgląd (edycja sesji zostaje w historii) | zatwierdzone |
+| 2026-12-10 | T15: wyliczenie w nowej czystej funkcji `domain/dayDetail.ts` (te same części co `splitByDay`/heatmapa) i `ActivityService.getDay`; odświeżanie po zdarzeniach sesji oraz co 60 s tylko gdy trwa sesja z timera (`ActivityOverview.running`) | zatwierdzone |
+| 2026-12-10 | Identyfikatory testów: wszystkie litery zajęte, od T15 prefiks z numerem zadania (`T15-D1`) | zatwierdzone |

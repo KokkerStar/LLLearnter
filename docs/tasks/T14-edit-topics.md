@@ -1,6 +1,6 @@
 # T14 — Edycja i usuwanie własnych zagadnień
 
-**Status:** approved (Dawid, 2026-12-10)
+**Status:** done (PR #44, review Architekta 2026-12-10)
 
 ## Cel
 
