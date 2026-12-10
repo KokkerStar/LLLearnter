@@ -1,6 +1,6 @@
 # T15 — Szczegóły wybranego dnia na heatmapie
 
-**Status:** approved (Dawid, 2026-12-10)
+**Status:** done (PR #46, review Architekta 2026-12-10)
 
 ## Cel
 
