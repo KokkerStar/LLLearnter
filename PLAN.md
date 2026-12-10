@@ -116,6 +116,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T11 | Eksport i import danych (plik JSON): kopia zapasowa i przeniesienie między urządzeniami | T10 |
 | T12 | Zagadnienia do powtórki z notatek sesji | T11 |
 | T13 | Własne zagadnienia do powtórki przy przedmiocie | T12 |
+| T14 | Edycja i usuwanie własnych zagadnień | T13 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -187,3 +188,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T13: `Backup` v2 z `topics`; import v1 nadal działa (zagadnienia puste); eksport zawsze v2 | zatwierdzone |
 | 2026-12-10 | T13: dodawanie i cofanie zaznaczenia w liście „Do powtórki” w panelu timera (jedna lista dla notatek sesji i zagadnień); bez edycji i usuwania zagadnień w T13 | zatwierdzone |
 | 2026-12-10 | Skill `handoff` (mattpocock/skills) w `.claude/skills/` dla Architekta | zatwierdzone |
+| 2026-12-10 | T14: edycja i usuwanie tylko własnych zagadnień (`ReviewTopic`) w liście „Do powtórki”; notatki sesji nadal zmienia się w historii sesji | zatwierdzone |
+| 2026-12-10 | T14: usunięcie zagadnienia trwałe (`TopicRepository.delete`, bez zmiany `DB_VERSION` i `Backup`), bez okna potwierdzenia, z „Cofnij” przywracającym identyczny obiekt; jeden komunikat „Cofnij” dla „Opanowane” i „Usunięto” | zatwierdzone |
+| 2026-12-10 | T14: opanowane zagadnienia pozostają ukryte (bez widoku archiwum zagadnień); ich edycja i usuwanie poza T14 | zatwierdzone |
