@@ -1,6 +1,6 @@
 # T12 — Zagadnienia do powtórki z notatek sesji
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ Notatka sesji jest zagadnieniem do powtórki. Notatki z zakończonych sesji prze
 
 ## Kroki
 
-Plan wdrożenia powstaje po akceptacji specyfikacji: `docs/tasks/T12-review-topics.plan.md`.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T12-review-topics.plan.md`](T12-review-topics.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run typecheck` i `npm run lint` przechodzą.
 
 ## Kontrakty
 
@@ -110,22 +110,22 @@ Dane: przedmioty A „Matematyka”, B „Fizyka”; sesje zakończone po 30 min
 | O2 | domain | A: notatka „x” 2026-06-10, „y” 2026-06-12, bez notatki 2026-06-13; B: „z” | `[y (2026-06-12), x (2026-06-10)]` |
 | O3 | domain | A: „x” z `noteDoneAt`; aktywna sesja A z notatką „w” | `[]` |
 | O4 | domain | A: „x” od `Date.UTC(2026, 5, 9, 22, 30)`; strefa `Europe/Warsaw`, potem `America/Los_Angeles` | `date` `2026-06-10`; `2026-06-09` |
-| P1 | app | `setDone(id, true)` dla „x” | sesja ma `noteDoneAt = clock`; `listOpen('A')` = `[]`; listener wywołany |
-| P2 | app | `setDone(id, true)` drugi raz (`noteDoneAt` = `clock − 1 h`) | `noteDoneAt` bez zmian |
-| P3 | app | `setDone(id, false)` po P1 | brak klucza `noteDoneAt` (`'noteDoneAt' in s` = `false`); „x” znów w `listOpen` |
-| P4 | app | `setDone` dla nieistniejącego id, sesji bez notatki, sesji aktywnej | każde odrzuca (`rejects.toThrow`) |
-| P5 | app | `sessions.update` „x” z `noteDoneAt`: ta sama notatka z dodaną spacją; potem notatka „x2”; potem pusta | `noteDoneAt` zostaje; brak; brak i brak `note` |
+| Q1 | app | `setDone(id, true)` dla „x” | sesja ma `noteDoneAt = clock`; `listOpen('A')` = `[]`; listener wywołany |
+| Q2 | app | `setDone(id, true)` drugi raz (`noteDoneAt` = `clock − 1 h`) | `noteDoneAt` bez zmian |
+| Q3 | app | `setDone(id, false)` po Q1 | brak klucza `noteDoneAt` (`'noteDoneAt' in s` = `false`); „x” znów w `listOpen` |
+| Q4 | app | `setDone` dla nieistniejącego id, sesji bez notatki, sesji aktywnej | każde odrzuca (`rejects.toThrow`) |
+| Q5 | app | `sessions.update` „x” z `noteDoneAt`: ta sama notatka z dodaną spacją; potem notatka „x2”; potem pusta | `noteDoneAt` zostaje; brak; brak i brak `note` |
 | T1 | app | `timer.setNote('  y  ')` przy aktywnej sesji; potem `stop()` | aktywna ma `note` „y”; zakończona ma `note` „y” |
 | T2 | app | `setNote('')` po T1; `setNote` 201 znaków; `setNote` bez aktywnej sesji | brak `note`; `noteTooLong`; `noActive` |
-| B1 | domain | parse kopii z sesją z `note` i `noteDoneAt`; bez `noteDoneAt` | `noteDoneAt` zachowane; brak klucza |
-| B2 | domain | `noteDoneAt: 'x'`; `noteDoneAt` bez `note` | `invalidData`; `invalidData` |
-| U1 | ui | timer bezczynny, wybrany A z O2 | lista „Zagadnienia do powtórki”: „y”, „x” z datami „12.06.2026”, „10.06.2026” |
-| U2 | ui | zaznaczenie „y” w U1 | „y” znika bez przeładowania, zostaje „x” |
-| U3 | ui | zmiana przedmiotu na B | lista: „z” |
-| U4 | ui | A bez notatek | „Brak zagadnień do powtórki.” |
-| U5 | ui | start A, wpisanie „nowe” w „Notatka do powtórki”, stop (całe `App`) | po stopie „nowe” na liście A, w historii notatka „nowe” |
-| U6 | ui | `repos.sessions.listAll` rzuca w `OpenTopics` | „Nie udało się wczytać zagadnień.” |
-| U7 | ui | historia: „Opanowane: x” zaznaczone po P1; odznaczenie | pole odznaczone; „x” wraca do listy w timerze |
+| J1 | domain | parse kopii z sesją z `note` i `noteDoneAt`; bez `noteDoneAt` | `noteDoneAt` zachowane; brak klucza |
+| J2 | domain | `noteDoneAt: 'x'`; `noteDoneAt` bez `note` | `invalidData`; `invalidData` |
+| Z1 | ui | timer bezczynny, wybrany A z O2 | lista „Zagadnienia do powtórki”: „y”, „x” z datami „12.06.2026”, „10.06.2026” |
+| Z2 | ui | zaznaczenie „y” w Z1 | „y” znika bez przeładowania, zostaje „x” |
+| Z3 | ui | zmiana przedmiotu na B | lista: „z” |
+| Z4 | ui | A bez notatek | „Brak zagadnień do powtórki.” |
+| Z5 | ui | start A, wpisanie „nowe” w „Notatka do powtórki”, stop (całe `App`) | po stopie „nowe” na liście A, w historii notatka „nowe” |
+| Z6 | ui | `repos.sessions.listAll` rzuca w `OpenTopics` | „Nie udało się wczytać zagadnień.” |
+| Z7 | ui | historia: „Opanowane: x” zaznaczone po Q1; odznaczenie | pole odznaczone; „x” wraca do listy w timerze |
 
 Zapytania w testach UI: `within(screen.getByRole('region', { name: 'Do powtórki' }))`; pozycje przez `getByRole('checkbox', { name: 'y' })`; pole notatki przez `getByLabelText('Notatka do powtórki')`.
 
