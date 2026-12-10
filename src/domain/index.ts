@@ -9,4 +9,5 @@ export * from './subject.ts';
 export * from './summary.ts';
 export * from './time.ts';
 export * from './timer.ts';
+export * from './topics.ts';
 export * from './types.ts';
