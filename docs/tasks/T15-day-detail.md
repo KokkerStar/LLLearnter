@@ -1,6 +1,6 @@
 # T15 — Szczegóły wybranego dnia na heatmapie
 
-**Status:** proposed
+**Status:** approved (Dawid, 2026-12-10)
 
 ## Cel
 
@@ -12,6 +12,10 @@ Pod heatmapą jest karta „Szczegóły dnia”. Kliknięcie lub stuknięcie kom
 - Wzór podziału na przedmioty (nazwa, kolor, „(archiwum)”, „Nieznany przedmiot”, %): `src/ui/summary/SummaryPage.tsx` (T07); lista przedmiotów przez `useSubjectList`.
 - Decyzje tego zadania: `PLAN.md` → „Decyzje”, wiersze T15 (zastępują decyzję T06 o braku akcji po dotknięciu komórki).
 - Skille: `tdd` (domena, `app/`), `vercel-react-best-practices` i `frontend-design` (widok). `find-skills`: bez nowej biblioteki; wzorzec klawiatury to „roving tabindex” z WAI-ARIA APG (grid), bez biblioteki.
+
+## Kroki
+
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T15-day-detail.plan.md`](T15-day-detail.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run lint` przechodzi.
 
 ## Kontrakty
 
