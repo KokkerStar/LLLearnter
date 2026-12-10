@@ -31,6 +31,8 @@ export interface TopicRepository {
   get(id: string): Promise<ReviewTopic | undefined>;
   /** Upserts a topic by id. */
   save(topic: ReviewTopic): Promise<void>;
+  /** Deletes a topic by id. Succeeds without error if id does not exist. */
+  delete(id: string): Promise<void>;
 }
 
 export type Repositories = {

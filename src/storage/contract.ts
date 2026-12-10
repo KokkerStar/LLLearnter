@@ -373,5 +373,18 @@ export function runRepositoryContract(name: string, create: () => Promise<Reposi
       expect(await repos.sessions.listAll()).toEqual([prevSession]);
       expect(await repos.topics.listAll()).toEqual([prevTopic]);
     });
+
+    it('S18: deletes existing topic and ignores missing id', async () => {
+      const first = topic({ id: 'top-1', text: 'Integrals', createdAt: 10_000 });
+      const second = topic({ id: 'top-2', text: 'Derivatives', createdAt: 20_000 });
+      await repos.topics.save(first);
+      await repos.topics.save(second);
+
+      await repos.topics.delete('top-1');
+
+      expect(await repos.topics.listAll()).toEqual([second]);
+      expect(await repos.topics.get('top-1')).toBeUndefined();
+      await expect(repos.topics.delete('missing')).resolves.toBeUndefined();
+    });
   });
 }

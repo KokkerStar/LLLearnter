@@ -218,4 +218,128 @@ describe('topic service', () => {
 
     await expect(services.topics.setTopicDone('missing-topic', true)).rejects.toThrow();
   });
+
+  it('I1: updates trimmed topic text, preserves identity fields, updates listOpen, and emits', async () => {
+    const { repos, services, listener, advance } = setup();
+    const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const added = await services.topics.add(math.subject.id, 'całki');
+    if (!added.ok) return;
+    const original = added.topic;
+    advance(HOUR);
+    listener.mockClear();
+
+    const result = await services.topics.updateText(original.id, '  pochodne ');
+
+    expect(result).toEqual({
+      ok: true,
+      topic: {
+        id: original.id,
+        subjectId: math.subject.id,
+        text: 'pochodne',
+        createdAt: original.createdAt,
+      },
+    });
+    expect(await repos.topics.get(original.id)).toEqual({
+      id: original.id,
+      subjectId: math.subject.id,
+      text: 'pochodne',
+      createdAt: original.createdAt,
+    });
+    expect(await services.topics.listOpen(math.subject.id)).toEqual([
+      { kind: 'subject', topicId: original.id, note: 'pochodne', date: '2026-06-14' },
+    ]);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('I2: validates updateText errors, skips save and emit on unchanged text, and rejects missing id', async () => {
+    const { repos, services, listener } = setup();
+    const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const added = await services.topics.add(math.subject.id, 'całki');
+    if (!added.ok) return;
+    const topicId = added.topic.id;
+    listener.mockClear();
+
+    const saveSpy = vi.spyOn(repos.topics, 'save');
+
+    expect(await services.topics.updateText(topicId, '')).toEqual({
+      ok: false,
+      error: 'textEmpty',
+    });
+    expect(await services.topics.updateText(topicId, 'a'.repeat(201))).toEqual({
+      ok: false,
+      error: 'textTooLong',
+    });
+    expect(await services.topics.updateText(topicId, 'całki')).toEqual({
+      ok: true,
+      topic: added.topic,
+    });
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+
+    await expect(services.topics.updateText('missing-topic', 'pochodne')).rejects.toThrow();
+  });
+
+  it('I3: preserves doneAt when updating text of a done topic', async () => {
+    const { repos, services, getClock, advance } = setup();
+    const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const added = await services.topics.add(math.subject.id, 'całki');
+    if (!added.ok) return;
+    const topicId = added.topic.id;
+
+    advance(HOUR);
+    const doneAt = getClock();
+    await services.topics.setTopicDone(topicId, true);
+
+    advance(HOUR);
+    const result = await services.topics.updateText(topicId, 'pochodne');
+
+    expect(result).toEqual({
+      ok: true,
+      topic: {
+        id: topicId,
+        subjectId: math.subject.id,
+        text: 'pochodne',
+        createdAt: added.topic.createdAt,
+        doneAt,
+      },
+    });
+    expect((await repos.topics.get(topicId))?.doneAt).toBe(doneAt);
+  });
+
+  it('I4: removes topic and restores identical object via restore, rejecting missing id on remove', async () => {
+    const { repos, services, listener } = setup();
+    const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const added = await services.topics.add(math.subject.id, 'całki');
+    if (!added.ok) return;
+    const topicId = added.topic.id;
+    listener.mockClear();
+
+    const removed = await services.topics.remove(topicId);
+
+    expect(removed).toEqual(added.topic);
+    expect(await repos.topics.get(topicId)).toBeUndefined();
+    expect(await services.topics.listOpen(math.subject.id)).toEqual([]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    listener.mockClear();
+    await services.topics.restore(removed);
+
+    const restored = await repos.topics.get(topicId);
+    expect(restored).toEqual(added.topic);
+    expect(restored && 'doneAt' in restored).toBe(false);
+    expect(await services.topics.listOpen(math.subject.id)).toEqual([
+      { kind: 'subject', topicId, note: 'całki', date: '2026-06-14' },
+    ]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await expect(services.topics.remove('missing')).rejects.toThrow();
+  });
 });

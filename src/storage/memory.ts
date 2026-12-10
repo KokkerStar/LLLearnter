@@ -84,6 +84,10 @@ export function createMemoryRepositories(): Repositories {
     async save(topic) {
       topicStore.set(topic.id, structuredClone(topic));
     },
+
+    async delete(id) {
+      topicStore.delete(id);
+    },
   };
 
   return {
