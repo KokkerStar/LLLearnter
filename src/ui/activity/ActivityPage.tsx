@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { HEATMAP_WEEKS, type ActivityOverview } from '../../app/index.ts';
-import type { HeatmapColumn } from '../../domain/index.ts';
+import { addDays, type DateKey, type HeatmapColumn } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
 import { formatDateKey, formatDuration } from '../format.ts';
+import { DayDetailCard } from './DayDetailCard.tsx';
 
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 const EMPTY_STATE_MESSAGE = 'Brak aktywności. Uruchom timer albo dodaj sesję ręcznie.';
+const LIVE_REFRESH_MS = 60_000;
 
 const WEEKDAYS = ['pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'] as const;
 const MONTHS = [
@@ -58,9 +60,14 @@ export function ActivityPage() {
   const { activity } = useAppServices();
   const [overview, setOverview] = useState<ActivityOverview | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [selected, setSelected] = useState<DateKey | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const didInitialScrollRef = useRef(false);
+  const cellButtonsRef = useRef<Map<DateKey, HTMLButtonElement>>(new Map());
+
+  const isRunning = overview?.running ?? false;
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +81,7 @@ export function ActivityPage() {
           if (!cancelled && seq === requestSeq) {
             setOverview(nextOverview);
             setLoadError(false);
+            setSelected((prev) => (prev !== null && prev < nextOverview.from ? null : prev));
           }
         })
         .catch(() => {
@@ -90,7 +98,20 @@ export function ActivityPage() {
       cancelled = true;
       unsubscribe();
     };
-  }, [activity]);
+  }, [activity, refreshKey]);
+
+  useEffect(() => {
+    if (!isRunning) {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      setRefreshKey((current) => current + 1);
+    }, LIVE_REFRESH_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isRunning]);
 
   useLayoutEffect(() => {
     if (!overview || didInitialScrollRef.current) {
@@ -104,6 +125,45 @@ export function ActivityPage() {
   }, [overview]);
 
   const isEmpty = overview !== null && overview.totalMs === 0 && overview.longestStreak === 0;
+  const selectedDate: DateKey | null = overview
+    ? selected !== null && selected >= overview.from && selected <= overview.today
+      ? selected
+      : overview.today
+    : null;
+
+  function handleSelectDate(date: DateKey) {
+    if (!overview || date < overview.from || date > overview.today) {
+      return;
+    }
+    setSelected(date === overview.today ? null : date);
+  }
+
+  function handleCellKeyDown(event: KeyboardEvent<HTMLButtonElement>, date: DateKey) {
+    if (!overview) {
+      return;
+    }
+
+    let delta: number;
+    if (event.key === 'ArrowUp') {
+      delta = -1;
+    } else if (event.key === 'ArrowDown') {
+      delta = 1;
+    } else if (event.key === 'ArrowLeft') {
+      delta = -7;
+    } else if (event.key === 'ArrowRight') {
+      delta = 7;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    const nextDate = addDays(date, delta);
+    if (nextDate < overview.from || nextDate > overview.today) {
+      return;
+    }
+    setSelected(nextDate === overview.today ? null : nextDate);
+    cellButtonsRef.current.get(nextDate)?.focus();
+  }
 
   return (
     <section className="activity-section" aria-labelledby="activity-heading">
@@ -178,6 +238,7 @@ export function ActivityPage() {
                           return <td key={`empty-${colIndex}`} className="heatmap-empty" />;
                         }
                         const label = `${formatDateKey(cell.date)}: ${formatDuration(cell.totalMs)}`;
+                        const isSelected = cell.date === selectedDate;
                         return (
                           <td
                             key={cell.date}
@@ -186,7 +247,23 @@ export function ActivityPage() {
                             data-today={cell.date === overview.today ? 'true' : undefined}
                             title={label}
                           >
-                            <span className="visually-hidden">{label}</span>
+                            <button
+                              ref={(element) => {
+                                if (element) {
+                                  cellButtonsRef.current.set(cell.date, element);
+                                } else {
+                                  cellButtonsRef.current.delete(cell.date);
+                                }
+                              }}
+                              type="button"
+                              className="heatmap-cell-btn"
+                              aria-pressed={isSelected}
+                              tabIndex={isSelected ? 0 : -1}
+                              onClick={() => handleSelectDate(cell.date)}
+                              onKeyDown={(event) => handleCellKeyDown(event, cell.date)}
+                            >
+                              <span className="visually-hidden">{label}</span>
+                            </button>
                           </td>
                         );
                       })}
@@ -195,6 +272,16 @@ export function ActivityPage() {
                 </tbody>
               </table>
             </div>
+
+            {selectedDate ? (
+              <DayDetailCard
+                date={selectedDate}
+                today={overview.today}
+                from={overview.from}
+                refreshKey={refreshKey}
+                onSelect={handleSelectDate}
+              />
+            ) : null}
 
             <div className="heatmap-legend">
               <span className="heatmap-legend-label">Mniej</span>
