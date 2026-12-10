@@ -215,4 +215,49 @@ describe('timer service', () => {
 
     expect(listener).toHaveBeenCalledTimes(4);
   });
+
+  it('T1: trims and saves note on active session and keeps it after stop', async () => {
+    const { repos, subjects, timer, advance } = setup();
+    const sub = await subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!sub.ok) return;
+
+    const started = await timer.start(sub.subject.id);
+    if (!started.ok) return;
+
+    const noted = await timer.setNote('  y  ');
+    expect(noted.ok).toBe(true);
+    if (!noted.ok) return;
+    expect(noted.session.note).toBe('y');
+    expect((await repos.sessions.get(started.session.id))?.note).toBe('y');
+
+    advance(30 * MIN);
+    const stopped = await timer.stop();
+    expect(stopped.ok).toBe(true);
+    if (!stopped.ok) return;
+    expect(stopped.session.note).toBe('y');
+    expect((await repos.sessions.get(started.session.id))?.note).toBe('y');
+  });
+
+  it('T2: clears note key on blank string, rejects over 200 chars with noteTooLong, and rejects without active session with noActive', async () => {
+    const { repos, subjects, timer } = setup();
+    const sub = await subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!sub.ok) return;
+
+    expect(await timer.setNote('x')).toEqual({ ok: false, error: 'noActive' });
+
+    const started = await timer.start(sub.subject.id);
+    if (!started.ok) return;
+
+    await timer.setNote('y');
+    const cleared = await timer.setNote('');
+    expect(cleared.ok).toBe(true);
+    if (cleared.ok) {
+      expect('note' in cleared.session).toBe(false);
+    }
+    const saved = await repos.sessions.get(started.session.id);
+    expect(saved).toBeDefined();
+    expect(saved && 'note' in saved).toBe(false);
+
+    expect(await timer.setNote('a'.repeat(201))).toEqual({ ok: false, error: 'noteTooLong' });
+  });
 });
