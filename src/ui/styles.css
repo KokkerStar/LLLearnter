@@ -885,6 +885,50 @@ textarea {
   color: var(--text);
 }
 
+.goals-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin-top: 0.2rem;
+  min-width: 0;
+}
+
+.goals-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.goals-history-mark {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 0 0 0.5px rgba(19, 28, 38, 0.1);
+  flex-shrink: 0;
+}
+
+.goals-history-count {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.goals-history-note {
+  margin: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .summary-section {
   display: flex;
   flex-direction: column;
