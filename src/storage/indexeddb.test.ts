@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
+import { openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
-import type { StudySession, Subject } from '../domain/index.ts';
+import type { ReviewTopic, StudySession, Subject } from '../domain/index.ts';
 import { runRepositoryContract } from './contract.ts';
 import { openIndexedDbRepositories } from './indexeddb.ts';
 
@@ -42,6 +43,56 @@ describe('indexeddb persistence', () => {
       expect(await reopened.sessions.get('ses-persist')).toEqual(savedSession);
     } finally {
       reopened.close();
+    }
+  });
+
+  it('S17: migrates a v1 database to v2 keeping existing subjects and sessions and enabling topics store', async () => {
+    const dbName = crypto.randomUUID();
+
+    const existingSubject: Subject = {
+      id: 'sub-v1',
+      name: 'Matematyka',
+      color: '#3b82f6',
+      createdAt: 1_000,
+    };
+    const existingSession: StudySession = {
+      id: 'ses-v1',
+      subjectId: 'sub-v1',
+      startedAt: 2_000,
+      endedAt: 5_000,
+      pausedMs: 0,
+      source: 'manual',
+      note: 'Legacy note',
+    };
+
+    const legacy = await openDB(dbName, 1, {
+      upgrade(db) {
+        db.createObjectStore('subjects', { keyPath: 'id' });
+        const sessionsStore = db.createObjectStore('sessions', { keyPath: 'id' });
+        sessionsStore.createIndex('startedAt', 'startedAt');
+      },
+    });
+    await legacy.put('subjects', existingSubject);
+    await legacy.put('sessions', existingSession);
+    legacy.close();
+
+    const migrated = await openIndexedDbRepositories(dbName);
+    try {
+      expect(await migrated.subjects.list({ includeArchived: true })).toEqual([existingSubject]);
+      expect(await migrated.sessions.listAll()).toEqual([existingSession]);
+      expect(await migrated.topics.listAll()).toEqual([]);
+
+      const newTopic: ReviewTopic = {
+        id: 'top-v2',
+        subjectId: 'sub-v1',
+        text: 'Całki',
+        createdAt: 10_000,
+      };
+      await migrated.topics.save(newTopic);
+      expect(await migrated.topics.get('top-v2')).toEqual(newTopic);
+      expect(await migrated.topics.listAll()).toEqual([newTopic]);
+    } finally {
+      migrated.close();
     }
   });
 });

@@ -1,9 +1,15 @@
-import type { StudySession, Subject } from '../domain/index.ts';
-import type { Repositories, SessionRepository, SubjectRepository } from './types.ts';
+import type { ReviewTopic, StudySession, Subject } from '../domain/index.ts';
+import type {
+  Repositories,
+  SessionRepository,
+  SubjectRepository,
+  TopicRepository,
+} from './types.ts';
 
 export function createMemoryRepositories(): Repositories {
   const subjectStore = new Map<string, Subject>();
   const sessionStore = new Map<string, StudySession>();
+  const topicStore = new Map<string, ReviewTopic>();
 
   const subjects: SubjectRepository = {
     async list(opts) {
@@ -63,9 +69,27 @@ export function createMemoryRepositories(): Repositories {
     },
   };
 
+  const topics: TopicRepository = {
+    async listAll() {
+      const items = [...topicStore.values()];
+      items.sort((a, b) => a.createdAt - b.createdAt);
+      return items.map((item) => structuredClone(item));
+    },
+
+    async get(id) {
+      const item = topicStore.get(id);
+      return item ? structuredClone(item) : undefined;
+    },
+
+    async save(topic) {
+      topicStore.set(topic.id, structuredClone(topic));
+    },
+  };
+
   return {
     subjects,
     sessions,
+    topics,
     async replaceAll(data) {
       const nextSubjects: Subject[] = [];
       for (const item of data.subjects) {
@@ -83,13 +107,25 @@ export function createMemoryRepositories(): Repositories {
         nextSessions.push(structuredClone(item));
       }
 
+      const nextTopics: ReviewTopic[] = [];
+      for (const item of data.topics ?? []) {
+        if (typeof item.id !== 'string' || item.id.length === 0) {
+          throw new Error('Topic id must be a non-empty string');
+        }
+        nextTopics.push(structuredClone(item));
+      }
+
       subjectStore.clear();
       sessionStore.clear();
+      topicStore.clear();
       for (const item of nextSubjects) {
         subjectStore.set(item.id, item);
       }
       for (const item of nextSessions) {
         sessionStore.set(item.id, item);
+      }
+      for (const item of nextTopics) {
+        topicStore.set(item.id, item);
       }
     },
     close() {
