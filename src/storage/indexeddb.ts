@@ -114,6 +114,10 @@ export async function openIndexedDbRepositories(
     async save(topic) {
       await db.put('topics', topic);
     },
+
+    async delete(id) {
+      await db.delete('topics', id);
+    },
   };
 
   return {
