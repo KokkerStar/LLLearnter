@@ -1,4 +1,4 @@
-import type { StudySession, Subject } from '../domain/index.ts';
+import type { ReviewTopic, StudySession, Subject } from '../domain/index.ts';
 
 export interface SubjectRepository {
   /** Returns subjects sorted by createdAt ascending. Archived subjects are excluded by default. */
@@ -25,10 +25,23 @@ export interface SessionRepository {
   delete(id: string): Promise<void>;
 }
 
+export interface TopicRepository {
+  /** Returns all topics sorted by createdAt ascending. */
+  listAll(): Promise<ReviewTopic[]>;
+  get(id: string): Promise<ReviewTopic | undefined>;
+  /** Upserts a topic by id. */
+  save(topic: ReviewTopic): Promise<void>;
+}
+
 export type Repositories = {
   subjects: SubjectRepository;
   sessions: SessionRepository;
-  /** Removes all subjects and sessions and saves the given ones atomically. On error, rejects and keeps previous data. */
-  replaceAll(data: { subjects: Subject[]; sessions: StudySession[] }): Promise<void>;
+  topics: TopicRepository;
+  /** Removes all subjects, sessions, and topics and saves the given ones atomically. On error, rejects and keeps previous data. */
+  replaceAll(data: {
+    subjects: Subject[];
+    sessions: StudySession[];
+    topics?: ReviewTopic[];
+  }): Promise<void>;
   close(): void;
 };

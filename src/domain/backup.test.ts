@@ -7,7 +7,7 @@ import {
   parseBackup,
   type BackupError,
 } from './backup.ts';
-import type { StudySession, Subject } from './types.ts';
+import type { ReviewTopic, StudySession, Subject } from './types.ts';
 
 const MIN = 60 * 1000;
 const CLOCK = Date.UTC(2026, 5, 14, 12, 0);
@@ -219,5 +219,110 @@ describe('backup domain', () => {
     ) as unknown as Record<string, unknown>;
     (withoutNote.sessions as Record<string, unknown>[])[1]!.noteDoneAt = CLOCK - 10 * MIN;
     expect(parseBackup(JSON.stringify(withoutNote))).toEqual({ ok: false, error: 'invalidData' });
+  });
+
+  it('C1: round-trips v2 backup with topics with and without doneAt', () => {
+    const { subjects, sessions } = sampleData();
+    const topics: ReviewTopic[] = [
+      {
+        id: 'top-1',
+        subjectId: 'sub-a',
+        text: 'Całki',
+        createdAt: CLOCK - 40 * MIN,
+      },
+      {
+        id: 'top-2',
+        subjectId: 'sub-b',
+        text: 'Termodynamika',
+        createdAt: CLOCK - 30 * MIN,
+        doneAt: CLOCK - 10 * MIN,
+      },
+    ];
+    const backup = createBackup(subjects, sessions, CLOCK, topics);
+    expect(backup.version).toBe(2);
+
+    const parsed = parseBackup(JSON.stringify(backup));
+
+    expect(parsed).toEqual({ ok: true, backup });
+    if (parsed.ok) {
+      expect(parsed.backup.version).toBe(2);
+      expect(parsed.backup.topics).toEqual(topics);
+      expect('doneAt' in parsed.backup.topics[0]!).toBe(false);
+    }
+  });
+
+  it('C2: parses v1 backups without topics or with ignored topics field as v2 with empty topics', () => {
+    const { subjects, sessions } = sampleData();
+    const expected = createBackup(subjects, sessions, CLOCK, []);
+
+    const v1WithoutTopics = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 1,
+      exportedAt: CLOCK,
+      subjects,
+      sessions,
+    });
+    expect(parseBackup(v1WithoutTopics)).toEqual({ ok: true, backup: expected });
+
+    const v1WithInvalidTopics = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 1,
+      exportedAt: CLOCK,
+      subjects,
+      sessions,
+      topics: 'x',
+    });
+    expect(parseBackup(v1WithInvalidTopics)).toEqual({ ok: true, backup: expected });
+  });
+
+  it.each<[string, (data: Record<string, unknown>) => void]>([
+    [
+      'missing topics array',
+      (data) => {
+        delete data.topics;
+      },
+    ],
+    [
+      'topic with unknown subjectId',
+      (data) => {
+        (data.topics as Record<string, unknown>[])[0]!.subjectId = 'sub-missing';
+      },
+    ],
+    [
+      'topic with untrimmed text',
+      (data) => {
+        (data.topics as Record<string, unknown>[])[0]!.text = '  x';
+      },
+    ],
+    [
+      'topic with empty text',
+      (data) => {
+        (data.topics as Record<string, unknown>[])[0]!.text = '';
+      },
+    ],
+    [
+      'duplicate topic id',
+      (data) => {
+        (data.topics as Record<string, unknown>[])[1]!.id = 'top-1';
+      },
+    ],
+    [
+      'non-numeric topic doneAt',
+      (data) => {
+        (data.topics as Record<string, unknown>[])[0]!.doneAt = 'x';
+      },
+    ],
+  ])('C3: rejects v2 backup with %s as invalidData', (_label, mutate) => {
+    const { subjects, sessions } = sampleData();
+    const topics: ReviewTopic[] = [
+      { id: 'top-1', subjectId: 'sub-a', text: 'Całki', createdAt: CLOCK - 20 * MIN },
+      { id: 'top-2', subjectId: 'sub-b', text: 'Optyka', createdAt: CLOCK - 10 * MIN },
+    ];
+    const candidate = structuredClone(
+      createBackup(subjects, sessions, CLOCK, topics),
+    ) as unknown as Record<string, unknown>;
+    mutate(candidate);
+
+    expect(parseBackup(JSON.stringify(candidate))).toEqual({ ok: false, error: 'invalidData' });
   });
 });

@@ -96,7 +96,7 @@ describe('topic service', () => {
     expect(saved).toBeDefined();
     expect(saved && 'noteDoneAt' in saved).toBe(false);
     expect(await services.topics.listOpen('A')).toEqual([
-      { sessionId: 'ses-1', note: 'x', date: '2026-06-10' },
+      { kind: 'session', sessionId: 'ses-1', note: 'x', date: '2026-06-10' },
     ]);
     expect(listener).toHaveBeenCalledTimes(1);
   });
@@ -124,5 +124,98 @@ describe('topic service', () => {
     await expect(services.topics.setDone('missing', true)).rejects.toThrow();
     await expect(services.topics.setDone('ses-no-note', true)).rejects.toThrow();
     await expect(services.topics.setDone('ses-active', true)).rejects.toThrow();
+  });
+
+  it('L1: adds trimmed topic for active subject, lists it first in listOpen, and emits', async () => {
+    const { repos, services, listener, getClock } = setup();
+    const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const start = Date.UTC(2026, 5, 10, 10, 0);
+    await repos.sessions.save({
+      id: 'ses-1',
+      subjectId: math.subject.id,
+      startedAt: start,
+      endedAt: start + 30 * MIN,
+      pausedMs: 0,
+      source: 'manual',
+      note: 'x',
+    });
+
+    const result = await services.topics.add(math.subject.id, '  całki ');
+
+    expect(result).toEqual({
+      ok: true,
+      topic: {
+        id: 'id-2',
+        subjectId: math.subject.id,
+        text: 'całki',
+        createdAt: getClock(),
+      },
+    });
+    expect(await services.topics.listOpen(math.subject.id)).toEqual([
+      { kind: 'subject', topicId: 'id-2', note: 'całki', date: '2026-06-14' },
+      { kind: 'session', sessionId: 'ses-1', note: 'x', date: '2026-06-10' },
+    ]);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('L2: rejects empty text and archived or missing subjects without saving', async () => {
+    const { repos, services, listener } = setup();
+    const active = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    const archived = await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
+    if (!active.ok || !archived.ok) return;
+    await services.subjects.archive(archived.subject.id);
+
+    expect(await services.topics.add(active.subject.id, '')).toEqual({
+      ok: false,
+      error: 'textEmpty',
+    });
+    expect(await services.topics.add(archived.subject.id, 'Optyka')).toEqual({
+      ok: false,
+      error: 'subjectUnavailable',
+    });
+    expect(await services.topics.add('missing-subject', 'Optyka')).toEqual({
+      ok: false,
+      error: 'subjectUnavailable',
+    });
+    expect(await repos.topics.listAll()).toEqual([]);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('L3: marks subject topic done idempotently, restores it without doneAt key on false, and rejects missing id', async () => {
+    const { repos, services, listener, getClock, advance } = setup();
+    const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const added = await services.topics.add(math.subject.id, 'Macierze');
+    if (!added.ok) return;
+    const topicId = added.topic.id;
+    listener.mockClear();
+
+    const firstDoneAt = getClock();
+    await services.topics.setTopicDone(topicId, true);
+    expect((await repos.topics.get(topicId))?.doneAt).toBe(firstDoneAt);
+    expect(await services.topics.listOpen(math.subject.id)).toEqual([]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Calling setTopicDone(true) again keeps doneAt unchanged and does not emit
+    advance(HOUR);
+    listener.mockClear();
+    await services.topics.setTopicDone(topicId, true);
+    expect((await repos.topics.get(topicId))?.doneAt).toBe(firstDoneAt);
+    expect(listener).not.toHaveBeenCalled();
+
+    // Calling setTopicDone(false) deletes doneAt key and restores topic to listOpen
+    await services.topics.setTopicDone(topicId, false);
+    const reopened = await repos.topics.get(topicId);
+    expect(reopened).toBeDefined();
+    expect(reopened && 'doneAt' in reopened).toBe(false);
+    expect(await services.topics.listOpen(math.subject.id)).toEqual([
+      { kind: 'subject', topicId, note: 'Macierze', date: '2026-06-14' },
+    ]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await expect(services.topics.setTopicDone('missing-topic', true)).rejects.toThrow();
   });
 });

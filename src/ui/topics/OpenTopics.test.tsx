@@ -158,4 +158,128 @@ describe('OpenTopics', () => {
     const alert = await within(topicsRegion).findByRole('alert');
     expect(alert.textContent).toBe('Nie udało się wczytać zagadnień.');
   });
+
+  it('X1: adds a new subject topic to top of list with current local date and clears input', async () => {
+    const { user } = await renderApp(seedSubjectsAndTopics);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await within(topicsRegion).findByRole('checkbox', { name: 'y' });
+
+    const form = within(topicsRegion).getByRole('form', { name: 'Nowe zagadnienie' });
+    const input = within(form).getByLabelText('Nowe zagadnienie') as HTMLInputElement;
+    await user.type(input, 'całki');
+    await user.click(within(form).getByRole('button', { name: 'Dodaj' }));
+
+    const list = within(topicsRegion).getByRole('list', { name: 'Zagadnienia do powtórki' });
+    const addedCheckbox = await within(list).findByRole('checkbox', { name: 'całki' });
+    const checkboxes = within(list).getAllByRole('checkbox');
+    expect(checkboxes[0]).toBe(addedCheckbox);
+    expect(within(list).getByText('14.06.2026')).toBeTruthy();
+    expect(input.value).toBe('');
+  });
+
+  it('X2: shows validation alert when submitting empty topic without saving', async () => {
+    const { repos, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    const form = within(topicsRegion).getByRole('form', { name: 'Nowe zagadnienie' });
+
+    await user.click(within(form).getByRole('button', { name: 'Dodaj' }));
+
+    const alert = await within(topicsRegion).findByRole('alert');
+    expect(alert.textContent).toBe('Wpisz zagadnienie.');
+    expect(await repos.topics.listAll()).toEqual([]);
+  });
+
+  it('X3: shows undo status after checking a subject topic and restores it on Cofnij', async () => {
+    const { user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    const form = within(topicsRegion).getByRole('form', { name: 'Nowe zagadnienie' });
+    await user.type(within(form).getByLabelText('Nowe zagadnienie'), 'całki');
+    await user.click(within(form).getByRole('button', { name: 'Dodaj' }));
+
+    const checkbox = await within(topicsRegion).findByRole('checkbox', { name: 'całki' });
+    await user.click(checkbox);
+
+    await waitFor(() => {
+      expect(within(topicsRegion).queryByRole('checkbox', { name: 'całki' })).toBeNull();
+    });
+
+    const status = await within(topicsRegion).findByRole('status');
+    expect(status.textContent).toBe('Opanowane: całki');
+
+    await user.click(within(topicsRegion).getByRole('button', { name: 'Cofnij' }));
+
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'całki' })).toBeTruthy();
+    expect(within(topicsRegion).queryByRole('status')).toBeNull();
+  });
+
+  it('X4: restores session note topic on Cofnij and unchecks Opanowane in session history', async () => {
+    const { user } = await renderApp(seedSubjectsAndTopics);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+
+    const checkboxX = await within(topicsRegion).findByRole('checkbox', { name: 'x' });
+    await user.click(checkboxX);
+
+    const status = await within(topicsRegion).findByRole('status');
+    expect(status.textContent).toBe('Opanowane: x');
+
+    await user.click(within(topicsRegion).getByRole('button', { name: 'Cofnij' }));
+
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'x' })).toBeTruthy();
+    await waitFor(() => {
+      const historyCheckbox = within(historyRegion).getByRole('checkbox', {
+        name: 'Opanowane: x',
+      }) as HTMLInputElement;
+      expect(historyCheckbox.checked).toBe(false);
+    });
+  });
+
+  it('X5: hides subject A topics when switching selected subject to B', async () => {
+    const { user } = await renderApp(async ({ services }) => {
+      const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
+      if (math.ok) {
+        await services.topics.add(math.subject.id, 't');
+      }
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 't' })).toBeTruthy();
+
+    await user.selectOptions(within(timerRegion).getByLabelText('Przedmiot'), 'id-2');
+
+    await waitFor(() => {
+      expect(within(topicsRegion).queryByRole('checkbox', { name: 't' })).toBeNull();
+    });
+    expect(await within(topicsRegion).findByText('Brak zagadnień do powtórki.')).toBeTruthy();
+  });
+
+  it('X6: shows save error alert and keeps typed text when repos.topics.save rejects on Dodaj', async () => {
+    const { repos, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await within(topicsRegion).findByText('Brak zagadnień do powtórki.');
+
+    vi.spyOn(repos.topics, 'save').mockRejectedValue(new Error('db'));
+
+    const form = within(topicsRegion).getByRole('form', { name: 'Nowe zagadnienie' });
+    const input = within(form).getByLabelText('Nowe zagadnienie') as HTMLInputElement;
+    await user.type(input, 'granice');
+    await user.click(within(form).getByRole('button', { name: 'Dodaj' }));
+
+    const alert = await within(topicsRegion).findByRole('alert');
+    expect(alert.textContent).toBe('Nie udało się zapisać zmian.');
+    expect(input.value).toBe('granice');
+  });
 });

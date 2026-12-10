@@ -12,12 +12,13 @@ export function createBackupService(deps: AppDeps): BackupService {
 
   return {
     async exportData() {
-      const [subjects, sessions] = await Promise.all([
+      const [subjects, sessions, topics] = await Promise.all([
         repos.subjects.list({ includeArchived: true }),
         repos.sessions.listAll(),
+        repos.topics.listAll(),
       ]);
       const exportedAt = now();
-      const json = JSON.stringify(createBackup(subjects, sessions, exportedAt), null, 2);
+      const json = JSON.stringify(createBackup(subjects, sessions, exportedAt, topics), null, 2);
       const fileName = backupFileName(exportedAt, resolveTimeZone(deps));
       return { fileName, json };
     },
@@ -26,6 +27,7 @@ export function createBackupService(deps: AppDeps): BackupService {
       await repos.replaceAll({
         subjects: backup.subjects,
         sessions: backup.sessions,
+        topics: backup.topics,
       });
     },
   };

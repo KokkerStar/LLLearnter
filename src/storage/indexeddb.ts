@@ -1,8 +1,13 @@
-import { openDB, type DBSchema } from 'idb';
-import type { StudySession, Subject } from '../domain/index.ts';
-import type { Repositories, SessionRepository, SubjectRepository } from './types.ts';
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { ReviewTopic, StudySession, Subject } from '../domain/index.ts';
+import type {
+  Repositories,
+  SessionRepository,
+  SubjectRepository,
+  TopicRepository,
+} from './types.ts';
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 const DEFAULT_DB_NAME = 'study-tracker';
 
 interface StudyTrackerDbSchema extends DBSchema {
@@ -17,20 +22,34 @@ interface StudyTrackerDbSchema extends DBSchema {
       startedAt: number;
     };
   };
+  topics: {
+    key: string;
+    value: ReviewTopic;
+  };
 }
 
 export async function openIndexedDbRepositories(
   dbName: string = DEFAULT_DB_NAME,
 ): Promise<Repositories> {
-  const db = await openDB<StudyTrackerDbSchema>(dbName, DB_VERSION, {
-    upgrade(database, oldVersion) {
-      if (oldVersion < 1) {
-        database.createObjectStore('subjects', { keyPath: 'id' });
-        const sessionsStore = database.createObjectStore('sessions', { keyPath: 'id' });
-        sessionsStore.createIndex('startedAt', 'startedAt');
-      }
+  const db: IDBPDatabase<StudyTrackerDbSchema> = await openDB<StudyTrackerDbSchema>(
+    dbName,
+    DB_VERSION,
+    {
+      upgrade(database, oldVersion) {
+        if (oldVersion < 1) {
+          database.createObjectStore('subjects', { keyPath: 'id' });
+          const sessionsStore = database.createObjectStore('sessions', { keyPath: 'id' });
+          sessionsStore.createIndex('startedAt', 'startedAt');
+        }
+        if (oldVersion < 2) {
+          database.createObjectStore('topics', { keyPath: 'id' });
+        }
+      },
+      blocking() {
+        db.close();
+      },
     },
-  });
+  );
 
   const subjects: SubjectRepository = {
     async list(opts) {
@@ -82,21 +101,41 @@ export async function openIndexedDbRepositories(
     },
   };
 
+  const topics: TopicRepository = {
+    async listAll() {
+      const items = await db.getAll('topics');
+      return items.sort((a, b) => a.createdAt - b.createdAt);
+    },
+
+    async get(id) {
+      return db.get('topics', id);
+    },
+
+    async save(topic) {
+      await db.put('topics', topic);
+    },
+  };
+
   return {
     subjects,
     sessions,
+    topics,
     async replaceAll(data) {
-      const tx = db.transaction(['subjects', 'sessions'], 'readwrite');
+      const tx = db.transaction(['subjects', 'sessions', 'topics'], 'readwrite');
       const pending: Promise<unknown>[] = [];
       try {
         const subjectStore = tx.objectStore('subjects');
         const sessionStore = tx.objectStore('sessions');
-        pending.push(subjectStore.clear(), sessionStore.clear());
+        const topicStore = tx.objectStore('topics');
+        pending.push(subjectStore.clear(), sessionStore.clear(), topicStore.clear());
         for (const item of data.subjects) {
           pending.push(subjectStore.put(item));
         }
         for (const item of data.sessions) {
           pending.push(sessionStore.put(item));
+        }
+        for (const item of data.topics ?? []) {
+          pending.push(topicStore.put(item));
         }
         await Promise.all([...pending, tx.done]);
       } catch (error) {

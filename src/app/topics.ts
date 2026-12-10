@@ -1,21 +1,58 @@
-import { openTopics, type OpenTopic, type StudySession } from '../domain/index.ts';
+import {
+  normalizeTopicText,
+  openTopics,
+  type OpenTopic,
+  type ReviewTopic,
+  type StudySession,
+  type TopicTextError,
+} from '../domain/index.ts';
 import type { ChangeEmitter } from './events.ts';
 import type { AppDeps } from './subjects.ts';
 import { resolveTimeZone } from './timeZone.ts';
 
+export type AddTopicResult =
+  { ok: true; topic: ReviewTopic } | { ok: false; error: TopicTextError | 'subjectUnavailable' };
+
 export type TopicService = {
   listOpen(subjectId: string): Promise<OpenTopic[]>;
+  add(subjectId: string, text: string): Promise<AddTopicResult>;
   setDone(sessionId: string, done: boolean): Promise<void>;
+  setTopicDone(topicId: string, done: boolean): Promise<void>;
   subscribe(listener: () => void): () => void;
 };
 
 export function createTopicService(deps: AppDeps, events: ChangeEmitter): TopicService {
-  const { repos, now } = deps;
+  const { repos, now, newId } = deps;
 
   return {
     async listOpen(subjectId) {
-      const sessions = await repos.sessions.listAll();
-      return openTopics(sessions, subjectId, resolveTimeZone(deps));
+      const [sessions, topics] = await Promise.all([
+        repos.sessions.listAll(),
+        repos.topics.listAll(),
+      ]);
+      return openTopics(sessions, subjectId, resolveTimeZone(deps), topics);
+    },
+
+    async add(subjectId, text) {
+      const subject = await repos.subjects.get(subjectId);
+      if (!subject || subject.archivedAt !== undefined) {
+        return { ok: false, error: 'subjectUnavailable' };
+      }
+
+      const normalized = normalizeTopicText(text);
+      if (!normalized.ok) {
+        return { ok: false, error: normalized.error };
+      }
+
+      const topic: ReviewTopic = {
+        id: newId(),
+        subjectId,
+        text: normalized.text,
+        createdAt: now(),
+      };
+      await repos.topics.save(topic);
+      events.emit();
+      return { ok: true, topic };
     },
 
     async setDone(sessionId, done) {
@@ -36,6 +73,27 @@ export function createTopicService(deps: AppDeps, events: ChangeEmitter): TopicS
       const withoutDone: StudySession = { ...current };
       delete withoutDone.noteDoneAt;
       await repos.sessions.save(withoutDone);
+      events.emit();
+    },
+
+    async setTopicDone(topicId, done) {
+      const current = await repos.topics.get(topicId);
+      if (!current) {
+        throw new Error(`Review topic not found: ${topicId}`);
+      }
+
+      if (done) {
+        if (current.doneAt !== undefined) {
+          return;
+        }
+        await repos.topics.save({ ...current, doneAt: now() });
+        events.emit();
+        return;
+      }
+
+      const withoutDone: ReviewTopic = { ...current };
+      delete withoutDone.doneAt;
+      await repos.topics.save(withoutDone);
       events.emit();
     },
 

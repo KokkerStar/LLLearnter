@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { StudySession, Subject } from '../domain/index.ts';
+import type { ReviewTopic, StudySession, Subject } from '../domain/index.ts';
 import type { Repositories } from './types.ts';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -21,6 +21,16 @@ function session(overrides: Partial<StudySession> = {}): StudySession {
     startedAt: 10_000,
     pausedMs: 0,
     source: 'timer',
+    ...overrides,
+  };
+}
+
+function topic(overrides: Partial<ReviewTopic> = {}): ReviewTopic {
+  return {
+    id: 'top-1',
+    subjectId: 'sub-1',
+    text: 'Integrals',
+    createdAt: 10_000,
     ...overrides,
   };
 }
@@ -291,6 +301,77 @@ export function runRepositoryContract(name: string, create: () => Promise<Reposi
 
       expect(await repos.subjects.list({ includeArchived: true })).toEqual([prevSubject]);
       expect(await repos.sessions.listAll()).toEqual([prevSession]);
+    });
+
+    it('S14: saves, upserts, retrieves, and sorts review topics by createdAt ascending', async () => {
+      const topicLater = topic({ id: 'top-2', text: 'Second', createdAt: 20 });
+      const topicEarlier = topic({ id: 'top-1', text: 'First', createdAt: 10 });
+
+      await repos.topics.save(topicLater);
+      await repos.topics.save(topicEarlier);
+
+      const updated = topic({ id: 'top-2', text: 'Second updated', createdAt: 20, doneAt: 30 });
+      await repos.topics.save(updated);
+
+      expect(await repos.topics.listAll()).toEqual([topicEarlier, updated]);
+      expect(await repos.topics.get('top-2')).toEqual(updated);
+      expect(await repos.topics.get('missing')).toBeUndefined();
+
+      // Verify external mutation isolation like S9
+      updated.text = 'Mutated';
+      const fetched = await repos.topics.get('top-2');
+      expect(fetched?.text).toBe('Second updated');
+      if (fetched) {
+        fetched.text = 'Mutated After Get';
+      }
+      expect((await repos.topics.get('top-2'))?.text).toBe('Second updated');
+    });
+
+    it('S15: replaces topics when provided to replaceAll and clears them when omitted', async () => {
+      const t = topic({ id: 'top-1', subjectId: 'sub-1', text: 'Matrices', createdAt: 5_000 });
+
+      await repos.replaceAll({ subjects: [], sessions: [], topics: [t] });
+      expect(await repos.topics.listAll()).toEqual([t]);
+
+      await repos.replaceAll({ subjects: [], sessions: [] });
+      expect(await repos.topics.listAll()).toEqual([]);
+    });
+
+    it('S16: rejects and preserves previous subjects, sessions, and topics when replaceAll receives a topic without id', async () => {
+      const prevSubject = subject({ id: 'sub-prev', name: 'Previous' });
+      const prevSession = session({
+        id: 'ses-prev',
+        subjectId: 'sub-prev',
+        startedAt: 1_000,
+        endedAt: 2_000,
+      });
+      const prevTopic = topic({
+        id: 'top-prev',
+        subjectId: 'sub-prev',
+        text: 'Keep me',
+        createdAt: 3_000,
+      });
+
+      await repos.subjects.save(prevSubject);
+      await repos.sessions.save(prevSession);
+      await repos.topics.save(prevTopic);
+
+      const badTopic: ReviewTopic = {
+        ...topic({ id: 'top-bad', subjectId: 'sub-new', text: 'Bad', createdAt: 4_000 }),
+        id: undefined as unknown as string,
+      };
+
+      await expect(
+        repos.replaceAll({
+          subjects: [subject({ id: 'sub-new', name: 'New' })],
+          sessions: [session({ id: 'ses-new', subjectId: 'sub-new', endedAt: 5_000 })],
+          topics: [badTopic],
+        }),
+      ).rejects.toThrow();
+
+      expect(await repos.subjects.list({ includeArchived: true })).toEqual([prevSubject]);
+      expect(await repos.sessions.listAll()).toEqual([prevSession]);
+      expect(await repos.topics.listAll()).toEqual([prevTopic]);
     });
   });
 }
