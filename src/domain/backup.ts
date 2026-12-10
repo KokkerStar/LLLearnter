@@ -1,9 +1,10 @@
 import { SUBJECT_NAME_MAX, WEEKLY_GOAL_MAX_MINUTES } from './subject.ts';
 import { toDateKey } from './time.ts';
-import type { StudySession, Subject } from './types.ts';
+import { normalizeTopicText } from './topics.ts';
+import type { ReviewTopic, StudySession, Subject } from './types.ts';
 
 export const BACKUP_FORMAT = 'lllearnter-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/;
 
@@ -13,6 +14,7 @@ export type Backup = {
   exportedAt: number;
   subjects: Subject[];
   sessions: StudySession[];
+  topics: ReviewTopic[];
 };
 
 export type BackupError = 'notJson' | 'notBackup' | 'unsupportedVersion' | 'invalidData';
@@ -134,10 +136,50 @@ function parseSession(value: unknown): StudySession | undefined {
   return session;
 }
 
+function parseTopic(value: unknown, subjectIds: Set<string>): ReviewTopic | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+
+  const { id, subjectId, text, createdAt, doneAt } = value;
+
+  if (!isNonEmptyString(id)) {
+    return undefined;
+  }
+  if (typeof subjectId !== 'string' || !subjectIds.has(subjectId)) {
+    return undefined;
+  }
+  if (typeof text !== 'string') {
+    return undefined;
+  }
+  const normalized = normalizeTopicText(text);
+  if (!normalized.ok || normalized.text !== text) {
+    return undefined;
+  }
+  if (!isFiniteNumber(createdAt)) {
+    return undefined;
+  }
+  if (doneAt !== undefined && !isFiniteNumber(doneAt)) {
+    return undefined;
+  }
+
+  const topic: ReviewTopic = {
+    id,
+    subjectId,
+    text,
+    createdAt,
+  };
+  if (doneAt !== undefined) {
+    topic.doneAt = doneAt;
+  }
+  return topic;
+}
+
 export function createBackup(
   subjects: Subject[],
   sessions: StudySession[],
   exportedAt: number,
+  topics: ReviewTopic[] = [],
 ): Backup {
   return {
     format: BACKUP_FORMAT,
@@ -145,6 +187,7 @@ export function createBackup(
     exportedAt,
     subjects,
     sessions,
+    topics,
   };
 }
 
@@ -209,9 +252,25 @@ export function parseBackup(
     sessions.push(parsed);
   }
 
+  const topics: ReviewTopic[] = [];
+  if (raw.version === 2) {
+    if (!Array.isArray(raw.topics)) {
+      return { ok: false, error: 'invalidData' };
+    }
+    const topicIds = new Set<string>();
+    for (const item of raw.topics) {
+      const parsed = parseTopic(item, subjectIds);
+      if (!parsed || topicIds.has(parsed.id)) {
+        return { ok: false, error: 'invalidData' };
+      }
+      topicIds.add(parsed.id);
+      topics.push(parsed);
+    }
+  }
+
   return {
     ok: true,
-    backup: createBackup(subjects, sessions, raw.exportedAt),
+    backup: createBackup(subjects, sessions, raw.exportedAt, topics),
   };
 }
 
