@@ -282,4 +282,147 @@ describe('OpenTopics', () => {
     expect(alert.textContent).toBe('Nie udało się zapisać zmian.');
     expect(input.value).toBe('granice');
   });
+
+  async function seedEditableTopic(ctx: { repos: Repositories; services: AppServices }) {
+    const math = await ctx.services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    await ctx.services.subjects.create({ name: 'Fizyka', color: '#10b981' });
+    if (!math.ok) return;
+
+    await ctx.repos.topics.save({
+      id: 'top-1',
+      subjectId: math.subject.id,
+      text: 'całki',
+      createdAt: Date.UTC(2026, 5, 11, 8, 0),
+    });
+
+    const start = Date.UTC(2026, 5, 10, 10, 0);
+    await ctx.repos.sessions.save({
+      id: 'ses-x',
+      subjectId: math.subject.id,
+      startedAt: start,
+      endedAt: start + 30 * MIN,
+      pausedMs: 0,
+      source: 'manual',
+      note: 'x',
+    });
+  }
+
+  it('Y1: opens inline edit form with prefilled focused input on Edytuj', async () => {
+    const { user } = await renderApp(seedEditableTopic);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    const editBtn = await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' });
+
+    await user.click(editBtn);
+
+    const form = within(topicsRegion).getByRole('form', { name: 'Edycja zagadnienia' });
+    const input = within(form).getByLabelText('Treść zagadnienia') as HTMLInputElement;
+    expect(input.value).toBe('całki');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('Y2: saves updated topic text on Enter, closes form, and persists to repository', async () => {
+    const { repos, user } = await renderApp(seedEditableTopic);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await user.click(await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' }));
+
+    const form = within(topicsRegion).getByRole('form', { name: 'Edycja zagadnienia' });
+    const input = within(form).getByLabelText('Treść zagadnienia');
+    await user.clear(input);
+    await user.type(input, 'pochodne{Enter}');
+
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'pochodne' })).toBeTruthy();
+    expect(within(topicsRegion).queryByRole('form', { name: 'Edycja zagadnienia' })).toBeNull();
+    expect((await repos.topics.get('top-1'))?.text).toBe('pochodne');
+  });
+
+  it('Y3: shows validation error on empty save, keeps form open, and discards edit on Escape', async () => {
+    const { repos, user } = await renderApp(seedEditableTopic);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await user.click(await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' }));
+
+    const saveSpy = vi.spyOn(repos.topics, 'save');
+    const form = within(topicsRegion).getByRole('form', { name: 'Edycja zagadnienia' });
+    const input = within(form).getByLabelText('Treść zagadnienia');
+    await user.clear(input);
+    await user.click(within(form).getByRole('button', { name: 'Zapisz' }));
+
+    const alert = await within(form).findByRole('alert');
+    expect(alert.textContent).toBe('Wpisz zagadnienie.');
+    expect(within(topicsRegion).getByRole('form', { name: 'Edycja zagadnienia' })).toBeTruthy();
+
+    await user.click(input);
+    await user.keyboard('{Escape}');
+
+    expect(within(topicsRegion).queryByRole('form', { name: 'Edycja zagadnienia' })).toBeNull();
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'całki' })).toBeTruthy();
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it('Y4: removes subject topic immediately with undo status and restores identical topic on Cofnij', async () => {
+    const { repos, user } = await renderApp(seedEditableTopic);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await user.click(await within(topicsRegion).findByRole('button', { name: 'Usuń: całki' }));
+
+    await waitFor(() => {
+      expect(within(topicsRegion).queryByRole('checkbox', { name: 'całki' })).toBeNull();
+    });
+
+    const status = await within(topicsRegion).findByRole('status');
+    expect(status.textContent).toBe('Usunięto: całki');
+
+    await user.click(within(topicsRegion).getByRole('button', { name: 'Cofnij' }));
+
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'całki' })).toBeTruthy();
+    expect(within(topicsRegion).getByText('11.06.2026')).toBeTruthy();
+    expect(within(topicsRegion).queryByRole('status')).toBeNull();
+    const restored = await repos.topics.get('top-1');
+    expect(restored).toEqual({
+      id: 'top-1',
+      subjectId: 'id-1',
+      text: 'całki',
+      createdAt: Date.UTC(2026, 5, 11, 8, 0),
+    });
+    expect(restored && 'doneAt' in restored).toBe(false);
+  });
+
+  it('Y5: does not render Edytuj or Usuń buttons for session note topics', async () => {
+    await renderApp(seedEditableTopic);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'x' })).toBeTruthy();
+    expect(within(topicsRegion).queryByRole('button', { name: 'Edytuj: x' })).toBeNull();
+    expect(within(topicsRegion).queryByRole('button', { name: 'Usuń: x' })).toBeNull();
+  });
+
+  it('Y6: shows save error and keeps draft on save rejection, and keeps item on delete rejection', async () => {
+    const { repos, user } = await renderApp(seedEditableTopic);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await within(topicsRegion).findByRole('checkbox', { name: 'całki' });
+
+    vi.spyOn(repos.topics, 'save').mockRejectedValue(new Error('db-save'));
+    vi.spyOn(repos.topics, 'delete').mockRejectedValue(new Error('db-delete'));
+
+    await user.click(within(topicsRegion).getByRole('button', { name: 'Edytuj: całki' }));
+    const form = within(topicsRegion).getByRole('form', { name: 'Edycja zagadnienia' });
+    const input = within(form).getByLabelText('Treść zagadnienia') as HTMLInputElement;
+    await user.clear(input);
+    await user.type(input, 'pochodne');
+    await user.click(within(form).getByRole('button', { name: 'Zapisz' }));
+
+    const editAlert = await within(form).findByRole('alert');
+    expect(editAlert.textContent).toBe('Nie udało się zapisać zmian.');
+    expect(input.value).toBe('pochodne');
+
+    await user.click(within(form).getByRole('button', { name: 'Anuluj' }));
+    await user.click(within(topicsRegion).getByRole('button', { name: 'Usuń: całki' }));
+
+    const deleteAlert = await within(topicsRegion).findByRole('alert');
+    expect(deleteAlert.textContent).toBe('Nie udało się zapisać zmian.');
+    expect(within(topicsRegion).getByRole('checkbox', { name: 'całki' })).toBeTruthy();
+  });
 });

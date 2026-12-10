@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import { TOPIC_TEXT_MAX, type OpenTopic } from '../../domain/index.ts';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { TOPIC_TEXT_MAX, type OpenTopic, type ReviewTopic } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
 import { formatDateKey } from '../format.ts';
 
@@ -8,6 +8,24 @@ const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać zagadnień.';
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian.';
 const TEXT_EMPTY_MESSAGE = 'Wpisz zagadnienie.';
 const TEXT_TOO_LONG_MESSAGE = 'Zagadnienie może mieć najwyżej 200 znaków.';
+
+type SubjectOpenTopic = Extract<OpenTopic, { kind: 'subject' }>;
+
+type UndoState =
+  | { subjectId: string; action: 'done'; topic: OpenTopic }
+  | { subjectId: string; action: 'removed'; topic: ReviewTopic };
+
+type EditingState = {
+  subjectId: string;
+  topicId: string;
+  draft: string;
+  error: string | null;
+};
+
+type PendingAction = {
+  key: string;
+  kind: 'done' | 'remove';
+};
 
 function topicKey(topic: OpenTopic): string {
   return topic.kind === 'session' ? `session-${topic.sessionId}` : `subject-${topic.topicId}`;
@@ -22,18 +40,28 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
   const headingId = useId();
   const inputId = useId();
   const formErrorId = useId();
+  const editInputId = useId();
+  const editErrorId = useId();
+  const editInputRef = useRef<HTMLInputElement | null>(null);
 
   const [items, setItems] = useState<OpenTopic[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const [pendingKey, setPendingKey] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
 
   const [draft, setDraft] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const [lastDone, setLastDone] = useState<{ subjectId: string; topic: OpenTopic } | null>(null);
+  const [undoState, setUndoState] = useState<UndoState | null>(null);
   const [undoing, setUndoing] = useState(false);
+
+  const [editing, setEditing] = useState<EditingState | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const visibleUndo = undoState && undoState.subjectId === subjectId ? undoState : null;
+  const visibleEditing = editing && editing.subjectId === subjectId ? editing : null;
+  const editingTopicId = visibleEditing?.topicId ?? null;
 
   useEffect(() => {
     let cancelled = false;
@@ -47,12 +75,15 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
           if (!cancelled && seq === requestSeq) {
             setItems(nextItems);
             setLoadError(false);
-            setLastDone((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
+            setUndoState((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
+            setEditing((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
           }
         })
         .catch(() => {
           if (!cancelled && seq === requestSeq) {
             setLoadError(true);
+            setUndoState((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
+            setEditing((prev) => (prev && prev.subjectId !== subjectId ? null : prev));
           }
         });
     }
@@ -65,6 +96,12 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
       unsubscribe();
     };
   }, [subjectId, topics]);
+
+  useEffect(() => {
+    if (editingTopicId !== null) {
+      editInputRef.current?.focus();
+    }
+  }, [editingTopicId]);
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,7 +116,7 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
       if (result.ok) {
         setDraft('');
         setFormError(null);
-        setLastDone(null);
+        setUndoState(null);
       } else if (result.error === 'textEmpty') {
         setFormError(TEXT_EMPTY_MESSAGE);
       } else if (result.error === 'textTooLong') {
@@ -95,40 +132,62 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
   }
 
   async function handleMarkDone(topic: OpenTopic) {
-    if (pendingKey !== null || undoing) {
+    if (pendingAction !== null || undoing) {
       return;
     }
     const key = topicKey(topic);
-    setPendingKey(key);
+    setPendingAction({ key, kind: 'done' });
     setSaveError(false);
-    setLastDone(null);
+    setUndoState(null);
     try {
       if (topic.kind === 'session') {
         await topics.setDone(topic.sessionId, true);
       } else {
         await topics.setTopicDone(topic.topicId, true);
       }
-      setLastDone({ subjectId, topic });
+      setUndoState({ subjectId, action: 'done', topic });
     } catch {
       setSaveError(true);
     } finally {
-      setPendingKey((current) => (current === key ? null : current));
+      setPendingAction((current) => (current?.key === key ? null : current));
     }
   }
 
-  async function handleUndo(topic: OpenTopic) {
-    if (undoing || pendingKey !== null) {
+  async function handleRemove(topic: SubjectOpenTopic) {
+    if (pendingAction !== null || undoing) {
+      return;
+    }
+    const key = topicKey(topic);
+    setPendingAction({ key, kind: 'remove' });
+    setSaveError(false);
+    setUndoState(null);
+    try {
+      const removed = await topics.remove(topic.topicId);
+      setUndoState({ subjectId, action: 'removed', topic: removed });
+    } catch {
+      setSaveError(true);
+    } finally {
+      setPendingAction((current) => (current?.key === key ? null : current));
+    }
+  }
+
+  async function handleUndo(undo: UndoState) {
+    if (undoing || pendingAction !== null) {
       return;
     }
     setUndoing(true);
     setSaveError(false);
     try {
-      if (topic.kind === 'session') {
-        await topics.setDone(topic.sessionId, false);
+      if (undo.action === 'done') {
+        if (undo.topic.kind === 'session') {
+          await topics.setDone(undo.topic.sessionId, false);
+        } else {
+          await topics.setTopicDone(undo.topic.topicId, false);
+        }
       } else {
-        await topics.setTopicDone(topic.topicId, false);
+        await topics.restore(undo.topic);
       }
-      setLastDone(null);
+      setUndoState(null);
     } catch {
       setSaveError(true);
     } finally {
@@ -136,7 +195,51 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
     }
   }
 
-  const visibleLastDone = lastDone && lastDone.subjectId === subjectId ? lastDone.topic : null;
+  function handleStartEdit(topic: SubjectOpenTopic) {
+    if (savingEdit || pendingAction !== null || undoing) {
+      return;
+    }
+    setSaveError(false);
+    setEditing({
+      subjectId,
+      topicId: topic.topicId,
+      draft: topic.note,
+      error: null,
+    });
+  }
+
+  async function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!visibleEditing || savingEdit) {
+      return;
+    }
+    const targetTopicId = visibleEditing.topicId;
+    const targetDraft = visibleEditing.draft;
+    setSavingEdit(true);
+    setSaveError(false);
+    setEditing((prev) =>
+      prev && prev.topicId === targetTopicId ? { ...prev, error: null } : prev,
+    );
+    try {
+      const result = await topics.updateText(targetTopicId, targetDraft);
+      if (result.ok) {
+        setEditing((prev) => (prev && prev.topicId === targetTopicId ? null : prev));
+      } else {
+        const message = result.error === 'textEmpty' ? TEXT_EMPTY_MESSAGE : TEXT_TOO_LONG_MESSAGE;
+        setEditing((prev) =>
+          prev && prev.topicId === targetTopicId ? { ...prev, error: message } : prev,
+        );
+      }
+    } catch {
+      setEditing((prev) =>
+        prev && prev.topicId === targetTopicId ? { ...prev, error: SAVE_ERROR_MESSAGE } : prev,
+      );
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  const isActionBusy = pendingAction !== null || undoing;
 
   return (
     <section className="topics-section" aria-labelledby={headingId}>
@@ -194,16 +297,18 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
         </p>
       ) : null}
 
-      {visibleLastDone ? (
+      {visibleUndo ? (
         <div className="topics-undo">
           <span className="topics-undo-text" role="status">
-            {`Opanowane: ${visibleLastDone.note}`}
+            {visibleUndo.action === 'done'
+              ? `Opanowane: ${visibleUndo.topic.note}`
+              : `Usunięto: ${visibleUndo.topic.text}`}
           </span>
           <button
             className="btn btn-ghost topics-undo-btn"
             type="button"
-            disabled={undoing}
-            onClick={() => void handleUndo(visibleLastDone)}
+            disabled={isActionBusy}
+            onClick={() => void handleUndo(visibleUndo)}
           >
             Cofnij
           </button>
@@ -217,20 +322,109 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
           <ul className="topics-list" aria-label="Zagadnienia do powtórki">
             {items.map((topic) => {
               const key = topicKey(topic);
-              const isPending = pendingKey === key;
+              const isMarkingDone = pendingAction?.key === key && pendingAction.kind === 'done';
+              const isEditing =
+                topic.kind === 'subject' && visibleEditing?.topicId === topic.topicId;
+
               return (
                 <li className="topics-item" key={key}>
-                  <label className="topics-label">
-                    <input
-                      className="topics-checkbox"
-                      type="checkbox"
-                      checked={isPending}
-                      disabled={isPending}
-                      onChange={() => void handleMarkDone(topic)}
-                    />
-                    <span className="topics-note">{topic.note}</span>
-                  </label>
-                  <span className="topics-date">{formatDateKey(topic.date)}</span>
+                  {isEditing && visibleEditing ? (
+                    <form
+                      className="topics-edit-form"
+                      aria-label="Edycja zagadnienia"
+                      onSubmit={(event) => void handleEditSubmit(event)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape' && !savingEdit) {
+                          event.preventDefault();
+                          setEditing(null);
+                        }
+                      }}
+                      noValidate
+                    >
+                      <div className="topics-edit-row">
+                        <label className="visually-hidden" htmlFor={editInputId}>
+                          Treść zagadnienia
+                        </label>
+                        <input
+                          ref={editInputRef}
+                          className="form-input topics-input"
+                          id={editInputId}
+                          type="text"
+                          maxLength={TOPIC_TEXT_MAX}
+                          value={visibleEditing.draft}
+                          disabled={savingEdit}
+                          onChange={(event) => {
+                            const nextValue = event.target.value;
+                            setEditing((prev) =>
+                              prev ? { ...prev, draft: nextValue, error: null } : prev,
+                            );
+                          }}
+                          aria-invalid={Boolean(visibleEditing.error)}
+                          aria-describedby={visibleEditing.error ? editErrorId : undefined}
+                        />
+                        <div className="topics-edit-actions">
+                          <button
+                            className="btn btn-secondary topics-edit-btn"
+                            type="submit"
+                            disabled={savingEdit}
+                          >
+                            Zapisz
+                          </button>
+                          <button
+                            className="btn btn-ghost topics-edit-btn"
+                            type="button"
+                            disabled={savingEdit}
+                            onClick={() => setEditing(null)}
+                          >
+                            Anuluj
+                          </button>
+                        </div>
+                      </div>
+                      {visibleEditing.error ? (
+                        <p className="field-error" id={editErrorId} role="alert">
+                          {visibleEditing.error}
+                        </p>
+                      ) : null}
+                    </form>
+                  ) : (
+                    <div className="topics-row">
+                      <label className="topics-label">
+                        <input
+                          className="topics-checkbox"
+                          type="checkbox"
+                          checked={isMarkingDone}
+                          disabled={isActionBusy}
+                          onChange={() => void handleMarkDone(topic)}
+                        />
+                        <span className="topics-note">{topic.note}</span>
+                      </label>
+                      <div className="topics-meta">
+                        <span className="topics-date">{formatDateKey(topic.date)}</span>
+                        {topic.kind === 'subject' ? (
+                          <div className="topics-actions">
+                            <button
+                              className="btn btn-ghost topics-action-btn"
+                              type="button"
+                              aria-label={`Edytuj: ${topic.note}`}
+                              disabled={isActionBusy || savingEdit}
+                              onClick={() => handleStartEdit(topic)}
+                            >
+                              Edytuj
+                            </button>
+                            <button
+                              className="btn btn-ghost topics-action-btn"
+                              type="button"
+                              aria-label={`Usuń: ${topic.note}`}
+                              disabled={isActionBusy}
+                              onClick={() => void handleRemove(topic)}
+                            >
+                              Usuń
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
                 </li>
               );
             })}
