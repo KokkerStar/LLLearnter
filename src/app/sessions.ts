@@ -130,6 +130,14 @@ export function createSessionService(deps: AppDeps, events: ChangeEmitter): Sess
         note: normalized.note,
       });
 
+      if (
+        current.noteDoneAt !== undefined &&
+        normalized.note !== undefined &&
+        normalized.note === current.note
+      ) {
+        session.noteDoneAt = current.noteDoneAt;
+      }
+
       await repos.sessions.save(session);
       events.emit();
       return { ok: true, session };
