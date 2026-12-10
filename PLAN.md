@@ -55,6 +55,7 @@ type StudySession = {
   pausedAt?: number;     // obecne = aktualnie w pauzie
   source: 'timer' | 'manual';
   note?: string;
+  noteDoneAt?: number;   // T12 [propozycja]: zagadnienie z `note` opanowane; tylko z `note`
 };
 
 type DateKey = string;   // 'YYYY-MM-DD' w strefie użytkownika
@@ -104,6 +105,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T09 | Hosting HTTPS (np. GitHub Pages) — instalacja na telefonie | T08 |
 | T10 | Postęp celu tygodniowego (pierwsze zadanie etapu „cele”) | T07 |
 | T11 | Eksport i import danych (plik JSON): kopia zapasowa i przeniesienie między urządzeniami | T10 |
+| T12 | Zagadnienia do powtórki z notatek sesji [propozycja] | T11 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -168,3 +170,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-09 | T11: plik `Backup` v1 (model wyżej), nazwa `lllearnter-RRRR-MM-DD.json` wg dnia lokalnego; walidacja całego pliku przed zapisem, wszystko albo nic | zatwierdzone |
 | 2026-12-09 | T11: `Repositories.replaceAll` — atomowa wymiana danych w jednej transakcji IndexedDB (`abort` przy błędzie), bez zmiany `DB_VERSION`; po imporcie przeładowanie strony | zatwierdzone |
 | 2026-12-09 | T11: eksport przez `Blob` + `<a download>`, import przez `<input type="file">`, bez bibliotek; zapis pliku na iOS w trybie standalone do sprawdzenia na telefonie (zapas: Web Share API w osobnym zadaniu) | zatwierdzone |
+| 2026-12-10 | T12: notatka sesji = zagadnienie do powtórki; stan „opanowane” jako pole `StudySession.noteDoneAt` (bez nowej tabeli, bez zmiany `DB_VERSION`, `Backup` zostaje v1); usunięcie sesji usuwa jej zagadnienie | propozycja |
+| 2026-12-10 | T12: lista otwartych zagadnień w panelu timera dla wybranego / aktywnego przedmiotu; notatka wpisywana także w trakcie sesji z timera (`timer.setNote`); odznaczenie „Opanowane” w historii sesji | propozycja |
+| 2026-12-10 | T12: zmiana treści notatki przy edycji sesji otwiera zagadnienie ponownie; istniejące notatki sprzed T12 stają się otwartymi zagadnieniami | propozycja |
