@@ -4,12 +4,41 @@ import type { DateKey, Subject } from './types.ts';
 
 const MS_PER_MINUTE = 60_000;
 
+export const GOAL_HISTORY_WEEKS = 8;
+
 export type GoalProgress = {
   subjectId: string;
   goalMs: number;
   doneMs: number;
   ratio: number;
 };
+
+export type PastWeek = {
+  from: DateKey;
+  to: DateKey;
+  endsAt: number;
+  bySubjectMs: Record<string, number>;
+};
+
+export type GoalWeek = {
+  from: DateKey;
+  to: DateKey;
+  doneMs: number;
+  met: boolean;
+};
+
+export type GoalHistory = {
+  subjectId: string;
+  goalMs: number;
+  weeks: GoalWeek[];
+  metCount: number;
+};
+
+type SubjectWithGoal = Subject & { weeklyGoalMinutes: number };
+
+function isActiveWithGoal(subject: Subject): subject is SubjectWithGoal {
+  return subject.archivedAt === undefined && subject.weeklyGoalMinutes !== undefined;
+}
 
 export function weekRange(today: DateKey): { from: DateKey; to: DateKey } {
   const from = addDays(today, -weekdayIndex(today));
@@ -21,20 +50,46 @@ export function goalProgress(
   subjects: Subject[],
   bySubjectMs: Record<string, number>,
 ): GoalProgress[] {
-  return subjects
-    .filter(
-      (subject): subject is Subject & { weeklyGoalMinutes: number } =>
-        subject.archivedAt === undefined && subject.weeklyGoalMinutes !== undefined,
-    )
-    .map((subject) => {
-      const goalMs = subject.weeklyGoalMinutes * MS_PER_MINUTE;
-      const doneMs = bySubjectMs[subject.id] ?? 0;
-      const ratio = doneMs / goalMs;
-      return {
-        subjectId: subject.id,
-        goalMs,
-        doneMs,
-        ratio,
-      };
-    });
+  return subjects.filter(isActiveWithGoal).map((subject) => {
+    const goalMs = subject.weeklyGoalMinutes * MS_PER_MINUTE;
+    const doneMs = bySubjectMs[subject.id] ?? 0;
+    const ratio = doneMs / goalMs;
+    return {
+      subjectId: subject.id,
+      goalMs,
+      doneMs,
+      ratio,
+    };
+  });
+}
+
+export function goalHistory(subjects: Subject[], weeks: PastWeek[]): GoalHistory[] {
+  return subjects.filter(isActiveWithGoal).map((subject) => {
+    const goalMs = subject.weeklyGoalMinutes * MS_PER_MINUTE;
+    const historyWeeks: GoalWeek[] = [];
+    let metCount = 0;
+
+    for (const week of weeks) {
+      if (subject.createdAt < week.endsAt) {
+        const doneMs = week.bySubjectMs[subject.id] ?? 0;
+        const met = doneMs >= goalMs;
+        if (met) {
+          metCount += 1;
+        }
+        historyWeeks.push({
+          from: week.from,
+          to: week.to,
+          doneMs,
+          met,
+        });
+      }
+    }
+
+    return {
+      subjectId: subject.id,
+      goalMs,
+      weeks: historyWeeks,
+      metCount,
+    };
+  });
 }
