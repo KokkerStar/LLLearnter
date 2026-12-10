@@ -324,6 +324,7 @@ export function TimerPanel() {
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
+        setSelectedSubjectId(result.session.subjectId);
         setSession(undefined);
       } else if (result.error === 'longSessionNeedsConfirm') {
         setSaveError(null);
@@ -349,6 +350,7 @@ export function TimerPanel() {
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
+        setSelectedSubjectId(result.session.subjectId);
         setSession(undefined);
         return undefined;
       }
