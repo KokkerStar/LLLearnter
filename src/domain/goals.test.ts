@@ -1,14 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { goalProgress, weekRange } from './goals.ts';
-import type { Subject } from './types.ts';
+import { goalHistory, goalProgress, weekRange, type PastWeek } from './goals.ts';
+import { addDays, startOfDay } from './time.ts';
+import type { DateKey, Subject } from './types.ts';
 
 const MIN = 60 * 1000;
+const WARSAW = 'Europe/Warsaw';
 
 function makeSubject(overrides: Partial<Subject> & Pick<Subject, 'id' | 'name'>): Subject {
   return {
     color: '#3b82f6',
     createdAt: Date.UTC(2026, 0, 1),
     ...overrides,
+  };
+}
+
+function makePastWeek(
+  from: DateKey,
+  to: DateKey,
+  bySubjectMs: Record<string, number> = {},
+): PastWeek {
+  return {
+    from,
+    to,
+    endsAt: startOfDay(addDays(to, 1), WARSAW),
+    bySubjectMs,
   };
 }
 
@@ -63,5 +78,94 @@ describe('goalProgress', () => {
 
     expect(result).toHaveLength(1);
     expect(result[0]?.ratio).toBeCloseTo(1.5);
+  });
+});
+
+describe('goalHistory', () => {
+  it('T16-D1: returns empty array for no subjects, subject without goal, and archived subject with goal', () => {
+    const weeks: PastWeek[] = [makePastWeek('2026-06-01', '2026-06-07', { a: 60 * MIN })];
+
+    expect(goalHistory([], weeks)).toEqual([]);
+
+    const noGoal = makeSubject({ id: 'a', name: 'Matematyka' });
+    expect(goalHistory([noGoal], weeks)).toEqual([]);
+
+    const archived = makeSubject({
+      id: 'a',
+      name: 'Matematyka',
+      weeklyGoalMinutes: 60,
+      archivedAt: Date.UTC(2026, 5, 1),
+    });
+    expect(goalHistory([archived], weeks)).toEqual([]);
+  });
+
+  it('T16-D2: marks weeks met when doneMs reaches goalMs and counts met weeks', () => {
+    const subjectA = makeSubject({
+      id: 'a',
+      name: 'Matematyka',
+      weeklyGoalMinutes: 60,
+      createdAt: Date.UTC(2026, 0, 1),
+    });
+    const weeks: PastWeek[] = [
+      makePastWeek('2026-05-18', '2026-05-24', { a: 60 * MIN }),
+      makePastWeek('2026-05-25', '2026-05-31', { a: 59 * MIN }),
+      makePastWeek('2026-06-01', '2026-06-07'),
+    ];
+
+    const result = goalHistory([subjectA], weeks);
+
+    expect(result).toEqual([
+      {
+        subjectId: 'a',
+        goalMs: 60 * MIN,
+        weeks: [
+          { from: '2026-05-18', to: '2026-05-24', doneMs: 60 * MIN, met: true },
+          { from: '2026-05-25', to: '2026-05-31', doneMs: 59 * MIN, met: false },
+          { from: '2026-06-01', to: '2026-06-07', doneMs: 0, met: false },
+        ],
+        metCount: 1,
+      },
+    ]);
+  });
+
+  it('T16-D3: excludes weeks ended before subject createdAt and includes creation week', () => {
+    const subjectB = makeSubject({
+      id: 'b',
+      name: 'Fizyka',
+      weeklyGoalMinutes: 120,
+      createdAt: Date.UTC(2026, 4, 27, 10, 0),
+    });
+    const weeks: PastWeek[] = [
+      makePastWeek('2026-05-18', '2026-05-24'),
+      makePastWeek('2026-05-25', '2026-05-31'),
+      makePastWeek('2026-06-01', '2026-06-07'),
+    ];
+
+    const result = goalHistory([subjectB], weeks);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.weeks).toEqual([
+      { from: '2026-05-25', to: '2026-05-31', doneMs: 0, met: false },
+      { from: '2026-06-01', to: '2026-06-07', doneMs: 0, met: false },
+    ]);
+    expect(result[0]?.metCount).toBe(0);
+  });
+
+  it('T16-D4: excludes week when subject createdAt equals week endsAt exactly', () => {
+    const weekEnded = makePastWeek('2026-05-25', '2026-05-31');
+    const weekAfter = makePastWeek('2026-06-01', '2026-06-07');
+    const subjectB = makeSubject({
+      id: 'b',
+      name: 'Fizyka',
+      weeklyGoalMinutes: 120,
+      createdAt: weekEnded.endsAt,
+    });
+
+    const result = goalHistory([subjectB], [weekEnded, weekAfter]);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.weeks).toEqual([
+      { from: '2026-06-01', to: '2026-06-07', doneMs: 0, met: false },
+    ]);
   });
 });

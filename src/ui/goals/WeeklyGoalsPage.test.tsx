@@ -244,4 +244,131 @@ describe('WeeklyGoalsPage', () => {
     const alert = await within(region).findByRole('alert');
     expect(alert.textContent).toBe('Nie udało się wczytać danych. Odśwież stronę.');
   });
+
+  async function seedU1(ctx: { repos: Repositories }) {
+    await ctx.repos.subjects.save({
+      id: 'sub-a',
+      name: 'Matematyka',
+      color: '#3b82f6',
+      weeklyGoalMinutes: 60,
+      createdAt: Date.UTC(2026, 0, 1),
+    });
+    await ctx.repos.sessions.save({
+      id: 's-u1-1',
+      subjectId: 'sub-a',
+      startedAt: Date.UTC(2026, 5, 3, 10, 0),
+      endedAt: Date.UTC(2026, 5, 3, 11, 10),
+      pausedMs: 0,
+      source: 'manual',
+    });
+    await ctx.repos.sessions.save({
+      id: 's-u1-2',
+      subjectId: 'sub-a',
+      startedAt: Date.UTC(2026, 4, 28, 10, 0),
+      endedAt: Date.UTC(2026, 4, 28, 10, 30),
+      pausedMs: 0,
+      source: 'manual',
+    });
+  }
+
+  it('T16-U1: renders 8 history markers with accessible labels and met counter for past weeks', async () => {
+    await renderApp(seedU1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    expect(await within(region).findByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
+
+    const historyList = within(region).getByRole('list', { name: 'Historia: Matematyka' });
+    const marks = within(historyList).getAllByRole('listitem');
+    expect(marks).toHaveLength(8);
+    expect(marks[7]?.textContent).toBe('01.06–07.06.2026: 1 h 10 min / 1 h, osiągnięty');
+    expect(marks[7]?.getAttribute('title')).toBe('01.06–07.06.2026: 1 h 10 min / 1 h, osiągnięty');
+    expect(marks[6]?.textContent).toBe('25.05–31.05.2026: 30 min / 1 h, nieosiągnięty');
+    expect(marks[6]?.getAttribute('title')).toBe('25.05–31.05.2026: 30 min / 1 h, nieosiągnięty');
+  });
+
+  it('T16-U2: omits weeks before subject creation and shows 0 of 2 for subject created on May 27', async () => {
+    await renderApp(async ({ repos }) => {
+      await repos.subjects.save({
+        id: 'sub-b',
+        name: 'Fizyka',
+        color: '#10b981',
+        weeklyGoalMinutes: 120,
+        createdAt: Date.UTC(2026, 4, 27, 10, 0),
+      });
+    });
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    expect(await within(region).findByText('Ostatnie tygodnie: 0 z 2')).toBeTruthy();
+
+    const historyList = within(region).getByRole('list', { name: 'Historia: Fizyka' });
+    const marks = within(historyList).getAllByRole('listitem');
+    expect(marks).toHaveLength(2);
+  });
+
+  it('T16-U3: shows empty history text without list for subject created in current week', async () => {
+    await renderApp(async ({ services }) => {
+      await services.subjects.create({
+        name: 'Chemia',
+        color: '#f59e0b',
+        weeklyGoalMinutes: 60,
+      });
+    });
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    expect(await within(region).findByText('Brak zakończonych tygodni.')).toBeTruthy();
+    expect(within(region).queryByRole('list', { name: 'Historia: Chemia' })).toBeNull();
+  });
+
+  it('T16-U4: recalculates history without reload when subject weekly goal is updated', async () => {
+    const { services } = await renderApp(seedU1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    expect(await within(region).findByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
+
+    await act(async () => {
+      await services.subjects.update('sub-a', {
+        name: 'Matematyka',
+        color: '#3b82f6',
+        weeklyGoalMinutes: 30,
+      });
+    });
+
+    expect(await within(region).findByText('Ostatnie tygodnie: 2 z 8')).toBeTruthy();
+  });
+
+  it('T16-U5: updates history without reload when a manual session is added in a past week', async () => {
+    const { services } = await renderApp(seedU1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    expect(await within(region).findByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
+
+    await act(async () => {
+      await services.sessions.add({
+        subjectId: 'sub-a',
+        startedAt: Date.UTC(2026, 4, 20, 10, 0),
+        endedAt: Date.UTC(2026, 4, 20, 11, 0),
+      });
+    });
+
+    expect(await within(region).findByText('Ostatnie tygodnie: 2 z 8')).toBeTruthy();
+  });
+
+  it('T16-U6: displays load error alert in Cele tygodniowe region when getPastWeeks rejects', async () => {
+    await renderApp(async ({ services }) => {
+      vi.spyOn(services.goals, 'getPastWeeks').mockRejectedValue(new Error('db'));
+    });
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const alert = await within(region).findByRole('alert');
+    expect(alert.textContent).toBe('Nie udało się wczytać danych. Odśwież stronę.');
+  });
+
+  it('T16-U7: renders current-goal history note once below the goals list', async () => {
+    await renderApp(seedU1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    await within(region).findByText('Ostatnie tygodnie: 1 z 8');
+
+    expect(within(region).getAllByText('Historia według obecnego celu.')).toHaveLength(1);
+  });
 });

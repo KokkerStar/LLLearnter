@@ -8,8 +8,8 @@ import { createSubjectService } from './subjects.ts';
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 
-function setup(tz = 'Europe/Warsaw') {
-  let clock = Date.UTC(2026, 5, 14, 12, 0);
+function setup(tz = 'Europe/Warsaw', initialClock = Date.UTC(2026, 5, 14, 12, 0)) {
+  let clock = initialClock;
   let seq = 0;
   const repos = createMemoryRepositories();
   const events = createChangeEmitter();
@@ -218,5 +218,76 @@ describe('createGoalsService', () => {
     expect(listener).toHaveBeenCalledTimes(3);
 
     unsubscribe();
+  });
+
+  it('T16-A1: returns 8 completed weeks from oldest to newest with empty subject maps and Warsaw endsAt when there are no sessions', async () => {
+    const { goals } = setup();
+
+    const weeks = await goals.getPastWeeks(8);
+
+    expect(weeks).toHaveLength(8);
+    expect(weeks[0]?.from).toBe('2026-04-13');
+    expect(weeks[0]?.to).toBe('2026-04-19');
+    expect(weeks[7]).toEqual({
+      from: '2026-06-01',
+      to: '2026-06-07',
+      endsAt: Date.UTC(2026, 5, 7, 22, 0),
+      bySubjectMs: {},
+    });
+    for (const week of weeks) {
+      expect(week.bySubjectMs).toEqual({});
+    }
+  });
+
+  it('T16-A2: splits Sunday-to-Monday midnight session so only Sunday portion is counted in last past week and current week is excluded', async () => {
+    const { repos, goals } = setup();
+
+    await repos.subjects.save({
+      id: 'sub-a',
+      name: 'Matematyka',
+      color: '#3b82f6',
+      weeklyGoalMinutes: 60,
+      createdAt: Date.UTC(2026, 0, 1),
+    });
+    await repos.sessions.save({
+      id: 's-midnight',
+      subjectId: 'sub-a',
+      startedAt: Date.UTC(2026, 5, 7, 21, 30),
+      endedAt: Date.UTC(2026, 5, 7, 22, 30),
+      pausedMs: 0,
+      source: 'manual',
+    });
+
+    const weeks = await goals.getPastWeeks(8);
+
+    expect(weeks).toHaveLength(8);
+    expect(weeks[7]).toEqual({
+      from: '2026-06-01',
+      to: '2026-06-07',
+      endsAt: Date.UTC(2026, 5, 7, 22, 0),
+      bySubjectMs: { 'sub-a': 30 * MIN },
+    });
+    expect(weeks.some((w) => w.from === '2026-06-08')).toBe(false);
+  });
+
+  it('T16-A3: computes past weeks and DST-aware endsAt across Europe/Warsaw spring forward transition', async () => {
+    const { goals } = setup('Europe/Warsaw', Date.UTC(2026, 3, 5, 12, 0));
+
+    const weeks = await goals.getPastWeeks(2);
+
+    expect(weeks).toEqual([
+      {
+        from: '2026-03-16',
+        to: '2026-03-22',
+        endsAt: Date.UTC(2026, 2, 22, 23, 0),
+        bySubjectMs: {},
+      },
+      {
+        from: '2026-03-23',
+        to: '2026-03-29',
+        endsAt: Date.UTC(2026, 2, 29, 22, 0),
+        bySubjectMs: {},
+      },
+    ]);
   });
 });
