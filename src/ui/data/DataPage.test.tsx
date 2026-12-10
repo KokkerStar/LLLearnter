@@ -3,7 +3,12 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppServices, type AppServices } from '../../app/index.ts';
-import { createBackup, type StudySession, type Subject } from '../../domain/index.ts';
+import {
+  BACKUP_VERSION,
+  createBackup,
+  type StudySession,
+  type Subject,
+} from '../../domain/index.ts';
 import { createMemoryRepositories, type Repositories } from '../../storage/index.ts';
 import { App } from '../App.tsx';
 import { AppServicesContext } from '../appServices.ts';
@@ -166,7 +171,7 @@ describe('DataPage', () => {
     const { subjects, sessions } = sampleE1();
     const newerVersion = JSON.stringify({
       ...createBackup(subjects, sessions, CLOCK),
-      version: 2,
+      version: BACKUP_VERSION + 1,
     });
     await user.upload(input, makeJsonFile(newerVersion));
     expect((await within(region).findByRole('alert')).textContent).toBe(

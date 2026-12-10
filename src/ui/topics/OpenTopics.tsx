@@ -7,6 +7,10 @@ const EMPTY_TOPICS_MESSAGE = 'Brak zagadnień do powtórki.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać zagadnień.';
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian.';
 
+function topicKey(topic: OpenTopic): string {
+  return topic.kind === 'session' ? `session-${topic.sessionId}` : `subject-${topic.topicId}`;
+}
+
 type OpenTopicsProps = {
   subjectId: string;
 };
@@ -18,7 +22,7 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
   const [items, setItems] = useState<OpenTopic[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,18 +54,23 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
     };
   }, [subjectId, topics]);
 
-  async function handleMarkDone(sessionId: string) {
-    if (pendingId !== null) {
+  async function handleMarkDone(topic: OpenTopic) {
+    if (pendingKey !== null) {
       return;
     }
-    setPendingId(sessionId);
+    const key = topicKey(topic);
+    setPendingKey(key);
     setSaveError(false);
     try {
-      await topics.setDone(sessionId, true);
+      if (topic.kind === 'session') {
+        await topics.setDone(topic.sessionId, true);
+      } else {
+        await topics.setTopicDone(topic.topicId, true);
+      }
     } catch {
       setSaveError(true);
     } finally {
-      setPendingId((current) => (current === sessionId ? null : current));
+      setPendingKey((current) => (current === key ? null : current));
     }
   }
 
@@ -89,16 +98,17 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
         ) : (
           <ul className="topics-list" aria-label="Zagadnienia do powtórki">
             {items.map((topic) => {
-              const isPending = pendingId === topic.sessionId;
+              const key = topicKey(topic);
+              const isPending = pendingKey === key;
               return (
-                <li className="topics-item" key={topic.sessionId}>
+                <li className="topics-item" key={key}>
                   <label className="topics-label">
                     <input
                       className="topics-checkbox"
                       type="checkbox"
                       checked={isPending}
                       disabled={isPending}
-                      onChange={() => void handleMarkDone(topic.sessionId)}
+                      onChange={() => void handleMarkDone(topic)}
                     />
                     <span className="topics-note">{topic.note}</span>
                   </label>
