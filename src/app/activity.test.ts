@@ -194,4 +194,87 @@ describe('createActivityService', () => {
 
     expect(overview.today).toBe(expectedToday);
   });
+
+  it('T15-A1: returns heatmap from date and running flag for empty, running, and paused states', async () => {
+    const { repos, activity, getClock } = setup();
+
+    const emptyOverview = await activity.getOverview(HEATMAP_WEEKS);
+    expect(emptyOverview.from).toBe('2025-06-09');
+    expect(emptyOverview.running).toBe(false);
+
+    await repos.sessions.save({
+      id: 'ses-active',
+      subjectId: 'A',
+      startedAt: getClock() - 30 * MIN,
+      pausedMs: 0,
+      source: 'timer',
+    });
+    const runningOverview = await activity.getOverview(HEATMAP_WEEKS);
+    expect(runningOverview.from).toBe('2025-06-09');
+    expect(runningOverview.running).toBe(true);
+
+    await repos.sessions.save({
+      id: 'ses-active',
+      subjectId: 'A',
+      startedAt: getClock() - 30 * MIN,
+      pausedAt: getClock() - 10 * MIN,
+      pausedMs: 0,
+      source: 'timer',
+    });
+    const pausedOverview = await activity.getOverview(HEATMAP_WEEKS);
+    expect(pausedOverview.from).toBe('2025-06-09');
+    expect(pausedOverview.running).toBe(false);
+  });
+
+  it('T15-A2: returns dayDetail for stored sessions on requested date', async () => {
+    const { repos, activity } = setup();
+
+    await repos.sessions.save({
+      id: 'ses-a',
+      subjectId: 'A',
+      startedAt: Date.UTC(2026, 5, 13, 8, 0),
+      endedAt: Date.UTC(2026, 5, 13, 9, 0),
+      pausedMs: 0,
+      source: 'manual',
+      note: 'całki',
+    });
+    await repos.sessions.save({
+      id: 'ses-b',
+      subjectId: 'B',
+      startedAt: Date.UTC(2026, 5, 13, 10, 0),
+      endedAt: Date.UTC(2026, 5, 13, 10, 30),
+      pausedMs: 0,
+      source: 'manual',
+    });
+
+    const detail = await activity.getDay('2026-06-13');
+
+    expect(detail).toEqual({
+      date: '2026-06-13',
+      totalMs: 90 * MIN,
+      bySubject: [
+        { subjectId: 'A', ms: 60 * MIN, share: 2 / 3 },
+        { subjectId: 'B', ms: 30 * MIN, share: 1 / 3 },
+      ],
+      sessions: [
+        {
+          sessionId: 'ses-a',
+          subjectId: 'A',
+          status: 'finished',
+          start: { date: '2026-06-13', time: '10:00' },
+          end: { date: '2026-06-13', time: '11:00' },
+          dayMs: 60 * MIN,
+          note: 'całki',
+        },
+        {
+          sessionId: 'ses-b',
+          subjectId: 'B',
+          status: 'finished',
+          start: { date: '2026-06-13', time: '12:00' },
+          end: { date: '2026-06-13', time: '12:30' },
+          dayMs: 30 * MIN,
+        },
+      ],
+    });
+  });
 });
