@@ -1,6 +1,6 @@
 # T13 — Własne zagadnienia do powtórki przy przedmiocie
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,7 +16,7 @@ W liście „Do powtórki” (panel timera) użytkownik wpisuje krótkie zagadni
 
 ## Kroki
 
-Plan wdrożenia powstaje po akceptacji specyfikacji: `docs/tasks/T13-subject-topics.plan.md`.
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T13-subject-topics.plan.md`](T13-subject-topics.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run lint` przechodzi (`typecheck` od kroku 5).
 
 ## Kontrakty
 
