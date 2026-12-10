@@ -85,7 +85,7 @@ function parseSession(value: unknown): StudySession | undefined {
     return undefined;
   }
 
-  const { id, subjectId, startedAt, endedAt, pausedMs, pausedAt, source, note } = value;
+  const { id, subjectId, startedAt, endedAt, pausedMs, pausedAt, source, note, noteDoneAt } = value;
 
   if (!isNonEmptyString(id) || !isNonEmptyString(subjectId)) {
     return undefined;
@@ -108,6 +108,9 @@ function parseSession(value: unknown): StudySession | undefined {
   if (note !== undefined && typeof note !== 'string') {
     return undefined;
   }
+  if (noteDoneAt !== undefined && (!isFiniteNumber(noteDoneAt) || note === undefined)) {
+    return undefined;
+  }
 
   const session: StudySession = {
     id,
@@ -124,6 +127,9 @@ function parseSession(value: unknown): StudySession | undefined {
   }
   if (note !== undefined) {
     session.note = note;
+  }
+  if (noteDoneAt !== undefined) {
+    session.noteDoneAt = noteDoneAt;
   }
   return session;
 }
