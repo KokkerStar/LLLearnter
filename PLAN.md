@@ -186,3 +186,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T13: zagadnienie bez sesji jako osobny typ `ReviewTopic` w nowym magazynie IndexedDB `topics` (`DB_VERSION` 2, migracja zachowuje dane, `blocking` → `db.close()`); sesje i statystyki bez zmian | zatwierdzone |
 | 2026-12-10 | T13: `Backup` v2 z `topics`; import v1 nadal działa (zagadnienia puste); eksport zawsze v2 | zatwierdzone |
 | 2026-12-10 | T13: dodawanie i cofanie zaznaczenia w liście „Do powtórki” w panelu timera (jedna lista dla notatek sesji i zagadnień); bez edycji i usuwania zagadnień w T13 | zatwierdzone |
+| 2026-12-10 | Skill `handoff` (mattpocock/skills) w `.claude/skills/` dla Architekta | zatwierdzone |
