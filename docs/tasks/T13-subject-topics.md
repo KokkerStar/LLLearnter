@@ -1,6 +1,6 @@
 # T13 — Własne zagadnienia do powtórki przy przedmiocie
 
-**Status:** approved
+**Status:** done (PR #40, review Architekta 2026-12-10)
 
 ## Cel
 
