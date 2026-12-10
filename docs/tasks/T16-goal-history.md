@@ -1,6 +1,6 @@
 # T16 — Historia celów tygodniowych
 
-**Status:** proposed
+**Status:** approved (Dawid, 2026-12-10)
 
 ## Cel
 
@@ -12,6 +12,10 @@ W sekcji „Cele tygodniowe” każdy aktywny przedmiot z celem pokazuje, pod pa
 - Agregacja dni: `src/domain/summary.ts` (`dailySummaries`), `src/domain/time.ts` (`addDays`, `startOfDay`).
 - Decyzje tego zadania: `PLAN.md` → „Decyzje”, wiersze T16.
 - Skille: `tdd` (domena, `app/`), `vercel-react-best-practices` i `frontend-design` (widok). `find-skills`: bez nowej biblioteki, nie dotyczy.
+
+## Kroki
+
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T16-goal-history.plan.md`](T16-goal-history.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run lint` przechodzi.
 
 ## Kontrakty
 
