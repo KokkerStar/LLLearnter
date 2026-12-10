@@ -1,6 +1,6 @@
 # T12 — Zagadnienia do powtórki z notatek sesji
 
-**Status:** approved
+**Status:** done (PR #37, review Architekta 2026-12-10)
 
 ## Cel
 
