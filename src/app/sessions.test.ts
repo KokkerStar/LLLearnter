@@ -211,4 +211,61 @@ describe('session service', () => {
     const recent = await sessions.listRecent(2);
     expect(recent.map((item) => item.id)).toEqual(['ses-3', 'ses-2']);
   });
+
+  it('Q5: preserves noteDoneAt when normalized note is unchanged and removes it when note changes or becomes blank', async () => {
+    const { repos, subjects, sessions, getClock } = setup();
+    const sub = await subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!sub.ok) return;
+
+    const startedAt = Date.UTC(2026, 5, 10, 10, 0);
+    const endedAt = startedAt + 30 * MIN;
+    const doneAt = getClock() - HOUR;
+
+    await repos.sessions.save({
+      id: 'ses-topic',
+      subjectId: sub.subject.id,
+      startedAt,
+      endedAt,
+      pausedMs: 0,
+      source: 'manual',
+      note: 'x',
+      noteDoneAt: doneAt,
+    });
+
+    // Same normalized note with extra whitespace → noteDoneAt preserved
+    const same = await sessions.update('ses-topic', {
+      subjectId: sub.subject.id,
+      startedAt,
+      endedAt,
+      note: 'x ',
+    });
+    expect(same.ok).toBe(true);
+    const afterSame = await repos.sessions.get('ses-topic');
+    expect(afterSame?.noteDoneAt).toBe(doneAt);
+
+    // Changed note → noteDoneAt removed
+    const changed = await sessions.update('ses-topic', {
+      subjectId: sub.subject.id,
+      startedAt,
+      endedAt,
+      note: 'x2',
+    });
+    expect(changed.ok).toBe(true);
+    const afterChanged = await repos.sessions.get('ses-topic');
+    expect(afterChanged?.note).toBe('x2');
+    expect(afterChanged && 'noteDoneAt' in afterChanged).toBe(false);
+
+    // Re-mark done, then clear note → both noteDoneAt and note removed
+    await repos.sessions.save({ ...afterChanged!, noteDoneAt: doneAt });
+    const cleared = await sessions.update('ses-topic', {
+      subjectId: sub.subject.id,
+      startedAt,
+      endedAt,
+      note: '',
+    });
+    expect(cleared.ok).toBe(true);
+    const afterCleared = await repos.sessions.get('ses-topic');
+    expect(afterCleared && 'noteDoneAt' in afterCleared).toBe(false);
+    expect(afterCleared && 'note' in afterCleared).toBe(false);
+  });
 });

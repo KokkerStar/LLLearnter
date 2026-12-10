@@ -27,6 +27,7 @@ async function renderApp(
     repos,
     now: () => clock,
     newId: () => `id-${++seq}`,
+    timeZone: () => 'Europe/Warsaw',
   });
 
   const getClock = () => clock;
@@ -425,5 +426,38 @@ describe('SessionsPage', () => {
     const updated = await repos.sessions.get('timer-1');
     expect(updated?.startedAt).toBe(startedAt);
     expect(updated?.endedAt).toBe(fromDateTimeLocalValue(newEndValue));
+  });
+
+  it('Z7: toggles mastered checkbox in history and restores topic to OpenTopics in timer', async () => {
+    const { user } = await renderApp(async ({ repos, services, getClock: now }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      const start = Date.UTC(2026, 5, 10, 10, 0);
+      await repos.sessions.save({
+        id: 'ses-1',
+        subjectId: 'id-1',
+        startedAt: start,
+        endedAt: start + 30 * MIN,
+        pausedMs: 0,
+        source: 'manual',
+        note: 'x',
+        noteDoneAt: now() - HOUR,
+      });
+    });
+
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const checkbox = (await within(historyRegion).findByRole('checkbox', {
+      name: 'Opanowane: x',
+    })) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+
+    await user.click(checkbox);
+
+    const updatedCheckbox = (await within(historyRegion).findByRole('checkbox', {
+      name: 'Opanowane: x',
+    })) as HTMLInputElement;
+    expect(updatedCheckbox.checked).toBe(false);
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'x' })).toBeTruthy();
   });
 });

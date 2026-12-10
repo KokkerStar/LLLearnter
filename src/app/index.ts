@@ -6,6 +6,7 @@ import { createSessionService, type SessionService } from './sessions.ts';
 import { createSubjectService, type AppDeps, type SubjectService } from './subjects.ts';
 import { createSummaryService, type SummaryService } from './summary.ts';
 import { createTimerService, type TimerService } from './timer.ts';
+import { createTopicService, type TopicService } from './topics.ts';
 
 export * from './activity.ts';
 export * from './backup.ts';
@@ -16,6 +17,7 @@ export * from './subjects.ts';
 export * from './summary.ts';
 export * from './timer.ts';
 export * from './timeZone.ts';
+export * from './topics.ts';
 
 export type AppServices = {
   subjects: SubjectService;
@@ -25,6 +27,7 @@ export type AppServices = {
   summary: SummaryService;
   goals: GoalsService;
   backup: BackupService;
+  topics: TopicService;
   now: () => number;
 };
 
@@ -38,6 +41,7 @@ export function createAppServices(deps: AppDeps): AppServices {
     summary: createSummaryService(deps, sessionEvents),
     goals: createGoalsService(deps, sessionEvents),
     backup: createBackupService(deps),
+    topics: createTopicService(deps, sessionEvents),
     now: deps.now,
   };
 }

@@ -18,7 +18,7 @@ const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 
 export function SessionsPage() {
-  const { sessions: sessionService, now } = useAppServices();
+  const { sessions: sessionService, topics, now } = useAppServices();
   const { subjects, error: subjectsLoadError } = useSubjectList();
 
   const [recentSessions, setRecentSessions] = useState<StudySession[]>([]);
@@ -29,6 +29,7 @@ export function SessionsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [togglingTopicId, setTogglingTopicId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,6 +130,21 @@ export function SessionsPage() {
       setSaveError(SAVE_ERROR_MESSAGE);
     } finally {
       setRemovingId(null);
+    }
+  }
+
+  async function handleToggleTopic(id: string, done: boolean) {
+    if (togglingTopicId !== null) {
+      return;
+    }
+    setTogglingTopicId(id);
+    try {
+      await topics.setDone(id, done);
+      setSaveError(null);
+    } catch {
+      setSaveError(SAVE_ERROR_MESSAGE);
+    } finally {
+      setTogglingTopicId((current) => (current === id ? null : current));
     }
   }
 
@@ -271,7 +287,24 @@ export function SessionsPage() {
                       </div>
                     </div>
 
-                    {item.note ? <p className="session-note">{item.note}</p> : null}
+                    {item.note ? (
+                      <div className="topics-history-note">
+                        <p className="session-note">{item.note}</p>
+                        <label className="topics-history-toggle">
+                          <input
+                            className="topics-checkbox"
+                            type="checkbox"
+                            aria-label={`Opanowane: ${item.note}`}
+                            checked={item.noteDoneAt !== undefined}
+                            disabled={togglingTopicId === item.id}
+                            onChange={(event) =>
+                              void handleToggleTopic(item.id, event.target.checked)
+                            }
+                          />
+                          <span>Opanowane</span>
+                        </label>
+                      </div>
+                    ) : null}
 
                     {isDeleting ? (
                       <div

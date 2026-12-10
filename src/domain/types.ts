@@ -16,6 +16,7 @@ export type StudySession = {
   pausedAt?: number;
   source: 'timer' | 'manual';
   note?: string;
+  noteDoneAt?: number;
 };
 
 export type DateKey = string;

@@ -1,13 +1,171 @@
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
-import type { TimerError } from '../../app/index.ts';
-import { effectiveMs, timerState, type StudySession, type Subject } from '../../domain/index.ts';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useReducer,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type Ref,
+} from 'react';
+import type { TimerError, TimerService } from '../../app/index.ts';
+import {
+  effectiveMs,
+  SESSION_NOTE_MAX,
+  timerState,
+  type StudySession,
+  type Subject,
+} from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
 import { formatClock } from '../format.ts';
 import { useSubjectList } from '../subjects/useSubjectList.ts';
+import { OpenTopics } from '../topics/OpenTopics.tsx';
 import { LongSessionConfirm } from './LongSessionConfirm.tsx';
 
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
+const NOTE_TOO_LONG_MESSAGE = 'Notatka może mieć najwyżej 200 znaków.';
+const NOTE_AUTOSAVE_MS = 400;
+
+type SessionNoteHandle = {
+  save: () => Promise<boolean>;
+};
+
+type SessionNoteFieldProps = {
+  initialNote?: string;
+  timer: TimerService;
+  ref: Ref<SessionNoteHandle>;
+};
+
+function SessionNoteField({ initialNote, timer, ref }: SessionNoteFieldProps) {
+  const noteId = useId();
+  const errorId = useId();
+
+  const [draft, setDraft] = useState(initialNote ?? '');
+  const [error, setError] = useState<string | null>(null);
+
+  const draftRef = useRef(draft);
+  const savedRef = useRef<string | undefined>(initialNote);
+  const inFlightRef = useRef<Promise<void>>(Promise.resolve());
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  const save = useCallback((): Promise<boolean> => {
+    if (debounceRef.current !== null) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = null;
+    }
+
+    const run = async (): Promise<boolean> => {
+      const currentDraft = draftRef.current;
+      const trimmed = currentDraft.trim();
+      const lastSaved = savedRef.current ?? '';
+      if (trimmed === lastSaved) {
+        return true;
+      }
+
+      try {
+        const result = await timer.setNote(currentDraft);
+        if (result.ok) {
+          savedRef.current = result.session.note;
+          if (mountedRef.current) {
+            setError(null);
+          }
+          return true;
+        }
+        if (result.error === 'noteTooLong') {
+          if (mountedRef.current) {
+            setError(NOTE_TOO_LONG_MESSAGE);
+          }
+          return false;
+        }
+        return true;
+      } catch {
+        if (mountedRef.current) {
+          setError(SAVE_ERROR_MESSAGE);
+        }
+        return false;
+      }
+    };
+
+    const next = inFlightRef.current.then(run, run);
+    inFlightRef.current = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  }, [timer]);
+
+  useImperativeHandle(ref, () => ({ save }), [save]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    function handlePageHide() {
+      void save();
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'hidden') {
+        void save();
+      }
+    }
+
+    window.addEventListener('pagehide', handlePageHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      mountedRef.current = false;
+      if (debounceRef.current !== null) {
+        clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [save]);
+
+  function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    const nextValue = event.target.value;
+    draftRef.current = nextValue;
+    setDraft(nextValue);
+    if (error !== null) {
+      setError(null);
+    }
+    if (debounceRef.current !== null) {
+      clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = setTimeout(() => {
+      debounceRef.current = null;
+      void save();
+    }, NOTE_AUTOSAVE_MS);
+  }
+
+  return (
+    <div className="form-field topics-note-field">
+      <label className="form-label" htmlFor={noteId}>
+        Notatka do powtórki
+      </label>
+      <textarea
+        className="form-input form-textarea topics-note-input"
+        id={noteId}
+        rows={2}
+        maxLength={SESSION_NOTE_MAX}
+        value={draft}
+        onChange={handleChange}
+        onBlur={() => void save()}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+      />
+      {error ? (
+        <p className="field-error" id={errorId} role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function isStaleStateError(error: TimerError): boolean {
   return error === 'noActive' || error === 'activeExists' || error === 'invalidState';
@@ -28,6 +186,7 @@ export function TimerPanel() {
   const [, forceTick] = useReducer((count: number) => count + 1, 0);
 
   const busyRef = useRef(false);
+  const noteFieldRef = useRef<SessionNoteHandle>(null);
 
   const state = timerState(session);
 
@@ -125,6 +284,10 @@ export function TimerPanel() {
 
   function handlePause() {
     void runAction(async () => {
+      const noteSaved = (await noteFieldRef.current?.save()) ?? true;
+      if (!noteSaved) {
+        return;
+      }
       const result = await timer.pause();
       if (result.ok) {
         setSaveError(null);
@@ -137,6 +300,10 @@ export function TimerPanel() {
 
   function handleResume() {
     void runAction(async () => {
+      const noteSaved = (await noteFieldRef.current?.save()) ?? true;
+      if (!noteSaved) {
+        return;
+      }
       const result = await timer.resume();
       if (result.ok) {
         setSaveError(null);
@@ -149,10 +316,15 @@ export function TimerPanel() {
 
   function handleStop() {
     void runAction(async () => {
+      const noteSaved = (await noteFieldRef.current?.save()) ?? true;
+      if (!noteSaved) {
+        return;
+      }
       const result = await timer.stop();
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
+        setSelectedSubjectId(result.session.subjectId);
         setSession(undefined);
       } else if (result.error === 'longSessionNeedsConfirm') {
         setSaveError(null);
@@ -170,10 +342,15 @@ export function TimerPanel() {
     busyRef.current = true;
     setBusy(true);
     try {
+      const noteSaved = (await noteFieldRef.current?.save()) ?? true;
+      if (!noteSaved) {
+        return undefined;
+      }
       const result = await timer.stop(endedAt);
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
+        setSelectedSubjectId(result.session.subjectId);
         setSession(undefined);
         return undefined;
       }
@@ -218,32 +395,35 @@ export function TimerPanel() {
           <p className="empty-state">Dodaj przedmiot, aby rozpocząć sesję.</p>
         ) : activeSubjects.length > 0 ? (
           <div className="timer-card timer-idle">
-            <div className="form-field timer-select-field">
-              <label className="form-label" htmlFor={selectId}>
-                Przedmiot
-              </label>
-              <select
-                className="form-input"
-                id={selectId}
-                value={effectiveSelectedId}
-                onChange={(event) => setSelectedSubjectId(event.target.value)}
-                disabled={busy}
+            <div className="timer-idle-controls">
+              <div className="form-field timer-select-field">
+                <label className="form-label" htmlFor={selectId}>
+                  Przedmiot
+                </label>
+                <select
+                  className="form-input"
+                  id={selectId}
+                  value={effectiveSelectedId}
+                  onChange={(event) => setSelectedSubjectId(event.target.value)}
+                  disabled={busy}
+                >
+                  {activeSubjects.map((subject) => (
+                    <option key={subject.id} value={subject.id}>
+                      {subject.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={busy || !effectiveSelectedId}
+                onClick={handleStart}
               >
-                {activeSubjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </option>
-                ))}
-              </select>
+                Start
+              </button>
             </div>
-            <button
-              className="btn btn-primary"
-              type="button"
-              disabled={busy || !effectiveSelectedId}
-              onClick={handleStart}
-            >
-              Start
-            </button>
+            {effectiveSelectedId ? <OpenTopics subjectId={effectiveSelectedId} /> : null}
           </div>
         ) : null
       ) : null}
@@ -302,6 +482,14 @@ export function TimerPanel() {
               </button>
             </div>
           )}
+
+          <SessionNoteField
+            key={session.id}
+            ref={noteFieldRef}
+            initialNote={session.note}
+            timer={timer}
+          />
+          <OpenTopics subjectId={session.subjectId} />
         </div>
       ) : null}
     </section>

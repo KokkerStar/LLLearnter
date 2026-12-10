@@ -186,4 +186,38 @@ describe('backup domain', () => {
     expect(backupFileName(instant, 'Europe/Warsaw')).toBe('lllearnter-2026-06-15.json');
     expect(backupFileName(instant, 'America/Los_Angeles')).toBe('lllearnter-2026-06-14.json');
   });
+
+  it('J1: preserves noteDoneAt when present with note and omits key when absent', () => {
+    const { subjects, sessions } = sampleData();
+    const withDone: StudySession[] = [
+      { ...sessions[0]!, noteDoneAt: CLOCK - 10 * MIN },
+      sessions[1]!,
+    ];
+    const backup = createBackup(subjects, withDone, CLOCK);
+
+    const parsed = parseBackup(JSON.stringify(backup));
+
+    expect(parsed).toEqual({ ok: true, backup });
+    if (parsed.ok) {
+      expect(parsed.backup.sessions[0]?.noteDoneAt).toBe(CLOCK - 10 * MIN);
+      expect('noteDoneAt' in parsed.backup.sessions[1]!).toBe(false);
+    }
+  });
+
+  it('J2: rejects non-numeric noteDoneAt or noteDoneAt without note with invalidData', () => {
+    const { subjects, sessions } = sampleData();
+
+    const wrongType = structuredClone(createBackup(subjects, sessions, CLOCK)) as unknown as Record<
+      string,
+      unknown
+    >;
+    (wrongType.sessions as Record<string, unknown>[])[0]!.noteDoneAt = 'x';
+    expect(parseBackup(JSON.stringify(wrongType))).toEqual({ ok: false, error: 'invalidData' });
+
+    const withoutNote = structuredClone(
+      createBackup(subjects, sessions, CLOCK),
+    ) as unknown as Record<string, unknown>;
+    (withoutNote.sessions as Record<string, unknown>[])[1]!.noteDoneAt = CLOCK - 10 * MIN;
+    expect(parseBackup(JSON.stringify(withoutNote))).toEqual({ ok: false, error: 'invalidData' });
+  });
 });

@@ -2,6 +2,7 @@ import {
   isLongSession,
   pauseSession,
   resumeSession,
+  SESSION_NOTE_MAX,
   stopSession,
   timerState,
   type StudySession,
@@ -15,7 +16,8 @@ export type TimerError =
   | 'noActive'
   | 'invalidState'
   | 'longSessionNeedsConfirm'
-  | 'endInvalid';
+  | 'endInvalid'
+  | 'noteTooLong';
 
 export type TimerResult = { ok: true; session: StudySession } | { ok: false; error: TimerError };
 
@@ -25,6 +27,7 @@ export type TimerService = {
   pause(): Promise<TimerResult>;
   resume(): Promise<TimerResult>;
   stop(endedAt?: number): Promise<TimerResult>;
+  setNote(note: string): Promise<TimerResult>;
 };
 
 export function createTimerService(deps: AppDeps, events?: ChangeEmitter): TimerService {
@@ -117,6 +120,29 @@ export function createTimerService(deps: AppDeps, events?: ChangeEmitter): Timer
       await repos.sessions.save(stopped);
       events?.emit();
       return { ok: true, session: stopped };
+    },
+
+    async setNote(note) {
+      const active = await repos.sessions.getActive();
+      if (!active) {
+        return { ok: false, error: 'noActive' };
+      }
+
+      const trimmed = note.trim();
+      if (trimmed.length > SESSION_NOTE_MAX) {
+        return { ok: false, error: 'noteTooLong' };
+      }
+
+      const updated: StudySession = { ...active };
+      if (trimmed.length === 0) {
+        delete updated.note;
+      } else {
+        updated.note = trimmed;
+      }
+
+      await repos.sessions.save(updated);
+      events?.emit();
+      return { ok: true, session: updated };
     },
   };
 }
