@@ -60,12 +60,21 @@ type StudySession = {
 
 type DateKey = string;   // 'YYYY-MM-DD' w strefie użytkownika
 
+type ReviewTopic = {     // T13: zagadnienie do powtórki dodane przy przedmiocie, bez sesji
+  id: string;
+  subjectId: string;
+  text: string;          // przycięty, 1–200 znaków
+  createdAt: number;     // epoch ms
+  doneAt?: number;       // obecne = opanowane
+};
+
 type Backup = {          // plik eksportu/importu (T11), nie zapisywany w bazie
   format: 'lllearnter-backup';
-  version: 1;
+  version: 1 | 2;        // eksport v2 (T13); import v1 → topics []
   exportedAt: number;    // epoch ms
   subjects: Subject[];   // także zarchiwizowane
   sessions: StudySession[]; // także aktywna
+  topics: ReviewTopic[]; // v2
 };
 
 type DailySummary = {    // wyliczane, nie zapisywane
@@ -106,6 +115,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T10 | Postęp celu tygodniowego (pierwsze zadanie etapu „cele”) | T07 |
 | T11 | Eksport i import danych (plik JSON): kopia zapasowa i przeniesienie między urządzeniami | T10 |
 | T12 | Zagadnienia do powtórki z notatek sesji | T11 |
+| T13 | Własne zagadnienia do powtórki przy przedmiocie | T12 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -173,3 +183,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T12: notatka sesji = zagadnienie do powtórki; stan „opanowane” jako pole `StudySession.noteDoneAt` (bez nowej tabeli, bez zmiany `DB_VERSION`, `Backup` zostaje v1); usunięcie sesji usuwa jej zagadnienie | zatwierdzone |
 | 2026-12-10 | T12: lista otwartych zagadnień w panelu timera dla wybranego / aktywnego przedmiotu; notatka wpisywana także w trakcie sesji z timera (`timer.setNote`); odznaczenie „Opanowane” w historii sesji | zatwierdzone |
 | 2026-12-10 | T12: zmiana treści notatki przy edycji sesji otwiera zagadnienie ponownie; istniejące notatki sprzed T12 stają się otwartymi zagadnieniami | zatwierdzone |
+| 2026-12-10 | T13: zagadnienie bez sesji jako osobny typ `ReviewTopic` w nowym magazynie IndexedDB `topics` (`DB_VERSION` 2, migracja zachowuje dane, `blocking` → `db.close()`); sesje i statystyki bez zmian | zatwierdzone |
+| 2026-12-10 | T13: `Backup` v2 z `topics`; import v1 nadal działa (zagadnienia puste); eksport zawsze v2 | zatwierdzone |
+| 2026-12-10 | T13: dodawanie i cofanie zaznaczenia w liście „Do powtórki” w panelu timera (jedna lista dla notatek sesji i zagadnień); bez edycji i usuwania zagadnień w T13 | zatwierdzone |
