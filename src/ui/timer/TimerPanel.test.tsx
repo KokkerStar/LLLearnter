@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppServices, type AppServices } from '../../app/index.ts';
@@ -29,6 +29,7 @@ async function renderApp(
     repos,
     now: () => clock,
     newId: () => `id-${++seq}`,
+    timeZone: () => 'Europe/Warsaw',
   });
 
   const getClock = () => clock;
@@ -302,5 +303,74 @@ describe('TimerPanel', () => {
     await user.click(pauseButton);
 
     expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();
+  });
+
+  it('Z5: saves timer note on Stop without prior blur and shows it in OpenTopics and history', async () => {
+    const { advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    const noteField = await within(timerRegion).findByLabelText('Notatka do powtórki');
+    await user.type(noteField, 'nowe');
+
+    advance(30 * MIN);
+    fireEvent.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+
+    await within(timerRegion).findByRole('button', { name: 'Start' });
+    const topicsRegion = await within(timerRegion).findByRole('region', { name: 'Do powtórki' });
+    expect(await within(topicsRegion).findByRole('checkbox', { name: 'nowe' })).toBeTruthy();
+    expect(await within(historyRegion).findByText('nowe')).toBeTruthy();
+  });
+
+  it('auto-saves timer note while typing so remounting restores it without prior blur', async () => {
+    const { repos, services, user } = await renderApp(async ({ services: appServices }) => {
+      await appServices.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    const noteField = await within(timerRegion).findByLabelText('Notatka do powtórki');
+    await user.type(noteField, 'powtórzyć pochodne');
+
+    await waitFor(async () => {
+      const active = await repos.sessions.getActive();
+      expect(active?.note).toBe('powtórzyć pochodne');
+    });
+
+    // Simulate reload by unmounting and remounting with same services/repos
+    cleanup();
+    render(<App services={services} />);
+
+    const reloadedTimer = screen.getByRole('region', { name: 'Sesja' });
+    const reloadedNote = (await within(reloadedTimer).findByLabelText(
+      'Notatka do powtórki',
+    )) as HTMLTextAreaElement;
+    expect(reloadedNote.value).toBe('powtórzyć pochodne');
+  });
+
+  it('saves note edited during >12h long-session confirmation before stopping', async () => {
+    const { repos, advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    advance(13 * HOUR);
+    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+    await within(timerRegion).findByRole('button', { name: 'Zapisz całość' });
+
+    const noteField = within(timerRegion).getByLabelText('Notatka do powtórki');
+    await user.type(noteField, 'długa sesja');
+    fireEvent.click(within(timerRegion).getByRole('button', { name: 'Zapisz całość' }));
+
+    await within(timerRegion).findByRole('button', { name: 'Start' });
+    const all = await repos.sessions.listAll();
+    expect(all[0]?.note).toBe('długa sesja');
   });
 });
