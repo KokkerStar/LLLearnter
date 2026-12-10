@@ -11,8 +11,7 @@ import type { AppDeps } from './subjects.ts';
 import { resolveTimeZone } from './timeZone.ts';
 
 export type AddTopicResult =
-  | { ok: true; topic: ReviewTopic }
-  | { ok: false; error: TopicTextError | 'subjectUnavailable' };
+  { ok: true; topic: ReviewTopic } | { ok: false; error: TopicTextError | 'subjectUnavailable' };
 
 export type TopicService = {
   listOpen(subjectId: string): Promise<OpenTopic[]>;
