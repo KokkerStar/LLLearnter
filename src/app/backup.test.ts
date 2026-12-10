@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createBackup, parseBackup, type StudySession, type Subject } from '../domain/index.ts';
 import { createMemoryRepositories } from '../storage/index.ts';
 import { createBackupService } from './backup.ts';
+import { createAppServices } from './index.ts';
 
 const MIN = 60 * 1000;
 
@@ -136,5 +137,58 @@ describe('createBackupService', () => {
     vi.spyOn(repos, 'replaceAll').mockRejectedValue(new Error('x'));
 
     await expect(backup.importData(createBackup([], [], clock))).rejects.toThrow('x');
+  });
+
+  it('L4: exports and imports subject topics with doneAt intact without changing sessions', async () => {
+    let clock = Date.UTC(2026, 5, 14, 12, 0);
+    let seq = 0;
+    const repos1 = createMemoryRepositories();
+    const services1 = createAppServices({
+      repos: repos1,
+      now: () => clock,
+      newId: () => `id-${++seq}`,
+      timeZone: () => 'Europe/Warsaw',
+    });
+
+    const math = await services1.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!math.ok) return;
+
+    const start = Date.UTC(2026, 5, 10, 10, 0);
+    await repos1.sessions.save({
+      id: 'ses-1',
+      subjectId: math.subject.id,
+      startedAt: start,
+      endedAt: start + 30 * MIN,
+      pausedMs: 0,
+      source: 'manual',
+      note: 'Notatka sesji',
+    });
+
+    const openAdded = await services1.topics.add(math.subject.id, 'Całki');
+    clock += 10 * MIN;
+    const doneAdded = await services1.topics.add(math.subject.id, 'Macierze');
+    if (!openAdded.ok || !doneAdded.ok) return;
+    clock += 5 * MIN;
+    await services1.topics.setTopicDone(doneAdded.topic.id, true);
+
+    const exported = await services1.backup.exportData();
+    const parsed = parseBackup(exported.json);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    const repos2 = createMemoryRepositories();
+    const services2 = createAppServices({
+      repos: repos2,
+      now: () => clock,
+      newId: () => `id2-${++seq}`,
+      timeZone: () => 'Europe/Warsaw',
+    });
+
+    await services2.backup.importData(parsed.backup);
+
+    const expectedTopics = await repos1.topics.listAll();
+    const expectedSessions = await repos1.sessions.listAll();
+    expect(await repos2.topics.listAll()).toEqual(expectedTopics);
+    expect(await repos2.sessions.listAll()).toEqual(expectedSessions);
   });
 });
