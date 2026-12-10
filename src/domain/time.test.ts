@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dateRange, startOfDay, toDateKey } from './time.ts';
+import { addDays, dateRange, startOfDay, toDateKey, toLocalTime } from './time.ts';
 
 const WAW = 'Europe/Warsaw';
 const MIN = 60_000;
@@ -43,5 +43,12 @@ describe('time', () => {
 
   it('E20 (dateRange): returns empty array when from is after to', () => {
     expect(dateRange('2026-01-02', '2026-01-01')).toEqual([]);
+  });
+
+  it('T15-D1: formats UTC instant as 24h HH:mm in user timeZone', () => {
+    const instant = Date.UTC(2026, 5, 14, 7, 5);
+
+    expect(toLocalTime(instant, WAW)).toBe('09:05');
+    expect(toLocalTime(instant, 'America/Los_Angeles')).toBe('00:05');
   });
 });

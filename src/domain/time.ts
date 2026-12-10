@@ -24,6 +24,10 @@ export function toDateKey(instant: number, timeZone: string): DateKey {
   return format(new TZDate(instant, timeZone), 'yyyy-MM-dd');
 }
 
+export function toLocalTime(instant: number, timeZone: string): string {
+  return format(new TZDate(instant, timeZone), 'HH:mm');
+}
+
 export function startOfDay(date: DateKey, timeZone: string): number {
   const [year, month, day] = parseDateKey(date);
   return new TZDate(year, month - 1, day, timeZone).getTime();
