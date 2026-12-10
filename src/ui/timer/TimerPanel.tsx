@@ -4,6 +4,7 @@ import { effectiveMs, timerState, type StudySession, type Subject } from '../../
 import { useAppServices } from '../appServices.ts';
 import { formatClock } from '../format.ts';
 import { useSubjectList } from '../subjects/useSubjectList.ts';
+import { OpenTopics } from '../topics/OpenTopics.tsx';
 import { LongSessionConfirm } from './LongSessionConfirm.tsx';
 
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
@@ -218,32 +219,35 @@ export function TimerPanel() {
           <p className="empty-state">Dodaj przedmiot, aby rozpocząć sesję.</p>
         ) : activeSubjects.length > 0 ? (
           <div className="timer-card timer-idle">
-            <div className="form-field timer-select-field">
-              <label className="form-label" htmlFor={selectId}>
-                Przedmiot
-              </label>
-              <select
-                className="form-input"
-                id={selectId}
-                value={effectiveSelectedId}
-                onChange={(event) => setSelectedSubjectId(event.target.value)}
-                disabled={busy}
+            <div className="timer-idle-controls">
+              <div className="form-field timer-select-field">
+                <label className="form-label" htmlFor={selectId}>
+                  Przedmiot
+                </label>
+                <select
+                  className="form-input"
+                  id={selectId}
+                  value={effectiveSelectedId}
+                  onChange={(event) => setSelectedSubjectId(event.target.value)}
+                  disabled={busy}
+                >
+                  {activeSubjects.map((subject) => (
+                    <option key={subject.id} value={subject.id}>
+                      {subject.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                className="btn btn-primary"
+                type="button"
+                disabled={busy || !effectiveSelectedId}
+                onClick={handleStart}
               >
-                {activeSubjects.map((subject) => (
-                  <option key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </option>
-                ))}
-              </select>
+                Start
+              </button>
             </div>
-            <button
-              className="btn btn-primary"
-              type="button"
-              disabled={busy || !effectiveSelectedId}
-              onClick={handleStart}
-            >
-              Start
-            </button>
+            {effectiveSelectedId ? <OpenTopics subjectId={effectiveSelectedId} /> : null}
           </div>
         ) : null
       ) : null}
