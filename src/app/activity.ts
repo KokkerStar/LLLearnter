@@ -1,12 +1,14 @@
 import {
   currentStreak,
   dailySummaries,
+  dayDetail,
   heatmap,
   heatmapRange,
   longestStreak,
   toDateKey,
   toWeekColumns,
   type DateKey,
+  type DayDetail,
   type HeatmapColumn,
 } from '../domain/index.ts';
 import type { ChangeEmitter } from './events.ts';
@@ -17,6 +19,8 @@ export const HEATMAP_WEEKS = 53;
 
 export type ActivityOverview = {
   today: DateKey;
+  from: DateKey;
+  running: boolean;
   columns: HeatmapColumn[];
   totalMs: number;
   activeDays: number;
@@ -26,6 +30,7 @@ export type ActivityOverview = {
 
 export type ActivityService = {
   getOverview(weeks: number): Promise<ActivityOverview>;
+  getDay(date: DateKey): Promise<DayDetail>;
   subscribe(listener: () => void): () => void;
 };
 
@@ -61,14 +66,26 @@ export function createActivityService(deps: AppDeps, events: ChangeEmitter): Act
         }
       }
 
+      const running = sessions.some((s) => s.endedAt === undefined && s.pausedAt === undefined);
+
       return {
         today,
+        from,
+        running,
         columns,
         totalMs,
         activeDays,
         currentStreak: currentStreak(summaries, today),
         longestStreak: longestStreak(summaries),
       };
+    },
+
+    async getDay(date) {
+      const sessions = await repos.sessions.listAll();
+      return dayDetail(sessions, date, {
+        timeZone: resolveTimeZone(deps),
+        now: now(),
+      });
     },
 
     subscribe(listener) {

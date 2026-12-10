@@ -2,6 +2,7 @@ export * from './activity.ts';
 export * from './backup.ts';
 export * from './breakdown.ts';
 export * from './calendar.ts';
+export * from './dayDetail.ts';
 export * from './goals.ts';
 export * from './session.ts';
 export * from './sessionInput.ts';

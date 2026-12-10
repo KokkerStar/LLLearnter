@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppServices, type AppServices } from '../../app/index.ts';
@@ -10,7 +10,10 @@ const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.useRealTimers();
+  cleanup();
+});
 
 async function renderApp(
   seed?: (ctx: {
@@ -156,5 +159,116 @@ describe('ActivityPage', () => {
     expect(months).toHaveLength(12);
     expect(months[0]).toBe('lip');
     expect(months[11]).toBe('cze');
+  });
+
+  it('T15-U1: defaults to today with empty day detail card, roving tabindex, and disabled next button', async () => {
+    await renderApp();
+
+    const region = screen.getByRole('region', { name: 'Aktywność' });
+    const card = await within(region).findByRole('region', {
+      name: 'niedziela, 14.06.2026 (dziś)',
+    });
+    expect(await within(card).findByText('Brak nauki tego dnia.')).toBeTruthy();
+
+    const todayBtn = within(region).getByRole('button', { name: '14.06.2026: 0 min' });
+    const prevBtn = within(region).getByRole('button', { name: '13.06.2026: 0 min' });
+    expect(todayBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(todayBtn.tabIndex).toBe(0);
+    expect(prevBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(prevBtn.tabIndex).toBe(-1);
+
+    const nextDayBtn = within(card).getByRole('button', {
+      name: 'Następny dzień',
+    }) as HTMLButtonElement;
+    expect(nextDayBtn.disabled).toBe(true);
+  });
+
+  it('T15-U3: navigates days via roving-tabindex arrow keys and next day button', async () => {
+    const { user } = await renderApp();
+
+    const region = screen.getByRole('region', { name: 'Aktywność' });
+    const todayBtn = await within(region).findByRole('button', { name: '14.06.2026: 0 min' });
+    todayBtn.focus();
+
+    await user.keyboard('{ArrowUp}');
+    const june13Btn = within(region).getByRole('button', { name: '13.06.2026: 0 min' });
+    expect(document.activeElement).toBe(june13Btn);
+    expect(june13Btn.getAttribute('aria-pressed')).toBe('true');
+    expect(await within(region).findByRole('region', { name: 'sobota, 13.06.2026' })).toBeTruthy();
+
+    await user.keyboard('{ArrowLeft}');
+    const june06Btn = within(region).getByRole('button', { name: '06.06.2026: 0 min' });
+    expect(document.activeElement).toBe(june06Btn);
+    expect(june06Btn.getAttribute('aria-pressed')).toBe('true');
+    expect(await within(region).findByRole('region', { name: 'sobota, 06.06.2026' })).toBeTruthy();
+
+    const june06Card = within(region).getByRole('region', { name: 'sobota, 06.06.2026' });
+    await user.click(within(june06Card).getByRole('button', { name: 'Następny dzień' }));
+
+    expect(
+      await within(region).findByRole('region', { name: 'niedziela, 07.06.2026' }),
+    ).toBeTruthy();
+    expect(
+      within(region)
+        .getByRole('button', { name: '07.06.2026: 0 min' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  });
+
+  it('T15-U5: refreshes today card every 60s while timer runs and updates immediately on stop', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { advance, user } = await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#2563eb' });
+    });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
+    await within(activityRegion).findByRole('region', {
+      name: 'niedziela, 14.06.2026 (dziś)',
+    });
+
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    advance(5 * MIN);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000);
+    });
+
+    const card = within(activityRegion).getByRole('region', {
+      name: 'niedziela, 14.06.2026 (dziś)',
+    });
+    expect(await within(card).findByText('Łącznie: 5 min')).toBeTruthy();
+    expect(await within(card).findByText('14:00–trwa')).toBeTruthy();
+
+    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+
+    expect(await within(card).findByText('14:00–14:05')).toBeTruthy();
+  });
+
+  it('T15-U6: updates selected past day card live when a new session is added for that day', async () => {
+    const { services, user } = await renderApp(async ({ services: seededServices }) => {
+      await seededServices.subjects.create({ name: 'Matematyka', color: '#2563eb' });
+      await seededServices.subjects.create({ name: 'Fizyka', color: '#16a34a' });
+    });
+
+    const region = screen.getByRole('region', { name: 'Aktywność' });
+    await user.click(await within(region).findByRole('button', { name: '13.06.2026: 0 min' }));
+
+    const card = await within(region).findByRole('region', { name: 'sobota, 13.06.2026' });
+    expect(await within(card).findByText('Brak nauki tego dnia.')).toBeTruthy();
+
+    await act(async () => {
+      await services.sessions.add({
+        subjectId: 'id-2',
+        startedAt: Date.UTC(2026, 5, 13, 10, 0),
+        endedAt: Date.UTC(2026, 5, 13, 10, 30),
+      });
+    });
+
+    expect(await within(card).findByText('Łącznie: 30 min')).toBeTruthy();
+    const sessionsList = within(card).getByRole('list', { name: 'Sesje dnia' });
+    expect(within(sessionsList).getByText('12:00–12:30')).toBeTruthy();
+    expect(within(sessionsList).getByText('Fizyka')).toBeTruthy();
   });
 });
