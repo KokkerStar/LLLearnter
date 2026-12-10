@@ -1,6 +1,6 @@
 # T11 — Eksport i import danych (plik JSON)
 
-**Status:** approved
+**Status:** done (PR #34, review Architekta 2026-12-09; test na iPhonie Dawid 2026-12-10)
 
 ## Cel
 
