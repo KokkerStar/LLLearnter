@@ -188,6 +188,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T13: `Backup` v2 z `topics`; import v1 nadal działa (zagadnienia puste); eksport zawsze v2 | zatwierdzone |
 | 2026-12-10 | T13: dodawanie i cofanie zaznaczenia w liście „Do powtórki” w panelu timera (jedna lista dla notatek sesji i zagadnień); bez edycji i usuwania zagadnień w T13 | zatwierdzone |
 | 2026-12-10 | Skill `handoff` (mattpocock/skills) w `.claude/skills/` dla Architekta | zatwierdzone |
-| 2026-12-10 | T14: edycja i usuwanie tylko własnych zagadnień (`ReviewTopic`) w liście „Do powtórki”; notatki sesji nadal zmienia się w historii sesji | propozycja |
-| 2026-12-10 | T14: usunięcie zagadnienia trwałe (`TopicRepository.delete`, bez zmiany `DB_VERSION` i `Backup`), bez okna potwierdzenia, z „Cofnij” przywracającym identyczny obiekt; jeden komunikat „Cofnij” dla „Opanowane” i „Usunięto” | propozycja |
-| 2026-12-10 | T14: opanowane zagadnienia pozostają ukryte (bez widoku archiwum zagadnień); ich edycja i usuwanie poza T14 | propozycja |
+| 2026-12-10 | T14: edycja i usuwanie tylko własnych zagadnień (`ReviewTopic`) w liście „Do powtórki”; notatki sesji nadal zmienia się w historii sesji | zatwierdzone |
+| 2026-12-10 | T14: usunięcie zagadnienia trwałe (`TopicRepository.delete`, bez zmiany `DB_VERSION` i `Backup`), bez okna potwierdzenia, z „Cofnij” przywracającym identyczny obiekt; jeden komunikat „Cofnij” dla „Opanowane” i „Usunięto” | zatwierdzone |
+| 2026-12-10 | T14: opanowane zagadnienia pozostają ukryte (bez widoku archiwum zagadnień); ich edycja i usuwanie poza T14 | zatwierdzone |

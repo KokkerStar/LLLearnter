@@ -1,6 +1,6 @@
 # T14 — Edycja i usuwanie własnych zagadnień
 
-**Status:** proposed
+**Status:** approved (Dawid, 2026-12-10)
 
 ## Cel
 
@@ -12,6 +12,10 @@ W liście „Do powtórki” (panel timera) każde własne zagadnienie (`kind: '
 - Storage: `src/storage/types.ts` (`TopicRepository`, wzór `SessionRepository.delete`), `memory.ts`, `indexeddb.ts`, testy kontraktowe `contract.ts` (S1–S16).
 - Decyzje tego zadania: `PLAN.md` → „Decyzje”, wiersze T14.
 - Skille: `tdd` (storage, `app/`), `vercel-react-best-practices` i `frontend-design` (widok). `find-skills`: bez nowej biblioteki, nie dotyczy.
+
+## Kroki
+
+Plan wdrożenia krok po kroku (cykle TDD, komendy, commity): [`T14-edit-topics.plan.md`](T14-edit-topics.plan.md). Każdy krok kończy się, gdy jego testy są zielone, a `npm run lint` przechodzi.
 
 ## Kontrakty
 
