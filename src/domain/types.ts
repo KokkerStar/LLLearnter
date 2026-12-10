@@ -19,6 +19,14 @@ export type StudySession = {
   noteDoneAt?: number;
 };
 
+export type ReviewTopic = {
+  id: string;
+  subjectId: string;
+  text: string;
+  createdAt: number;
+  doneAt?: number;
+};
+
 export type DateKey = string;
 
 export type DailySummary = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { openTopics } from './topics.ts';
-import type { StudySession } from './types.ts';
+import { normalizeTopicText, openTopics } from './topics.ts';
+import type { ReviewTopic, StudySession } from './types.ts';
 
 const MIN = 60 * 1000;
 const TZ = 'Europe/Warsaw';
@@ -36,8 +36,8 @@ describe('openTopics', () => {
     ];
 
     expect(openTopics(sessions, 'A', TZ)).toEqual([
-      { sessionId: 's2', note: 'y', date: '2026-06-12' },
-      { sessionId: 's1', note: 'x', date: '2026-06-10' },
+      { kind: 'session', sessionId: 's2', note: 'y', date: '2026-06-12' },
+      { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-10' },
     ]);
   });
 
@@ -66,10 +66,59 @@ describe('openTopics', () => {
     ];
 
     expect(openTopics(sessions, 'A', 'Europe/Warsaw')).toEqual([
-      { sessionId: 's1', note: 'x', date: '2026-06-10' },
+      { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-10' },
     ]);
     expect(openTopics(sessions, 'A', 'America/Los_Angeles')).toEqual([
-      { sessionId: 's1', note: 'x', date: '2026-06-09' },
+      { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-09' },
+    ]);
+  });
+
+  it('N1: normalizes topic text and enforces non-empty and 200-char limit', () => {
+    expect(normalizeTopicText('  całki  ')).toEqual({ ok: true, text: 'całki' });
+    expect(normalizeTopicText('   ')).toEqual({ ok: false, error: 'textEmpty' });
+    expect(normalizeTopicText('a'.repeat(201))).toEqual({ ok: false, error: 'textTooLong' });
+    expect(normalizeTopicText('a'.repeat(200))).toEqual({ ok: true, text: 'a'.repeat(200) });
+  });
+
+  it('N2: merges open subject topics with session notes ordered newest first', () => {
+    const sessions: StudySession[] = [
+      finishedSession('s1', 'A', Date.UTC(2026, 5, 10, 10, 0), { note: 'x' }),
+    ];
+    const topics: ReviewTopic[] = [
+      {
+        id: 't1',
+        subjectId: 'A',
+        text: 't',
+        createdAt: Date.UTC(2026, 5, 11, 8, 0),
+      },
+      {
+        id: 't2',
+        subjectId: 'A',
+        text: 'u',
+        createdAt: Date.UTC(2026, 5, 12, 8, 0),
+        doneAt: Date.UTC(2026, 5, 13, 8, 0),
+      },
+      {
+        id: 't3',
+        subjectId: 'B',
+        text: 'v',
+        createdAt: Date.UTC(2026, 5, 12, 9, 0),
+      },
+    ];
+
+    expect(openTopics(sessions, 'A', TZ, topics)).toEqual([
+      { kind: 'subject', topicId: 't1', note: 't', date: '2026-06-11' },
+      { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-10' },
+    ]);
+  });
+
+  it('N3: defaults fourth topics argument to empty list', () => {
+    const sessions: StudySession[] = [
+      finishedSession('s1', 'A', Date.UTC(2026, 5, 10, 10, 0), { note: 'x' }),
+    ];
+
+    expect(openTopics(sessions, 'A', TZ)).toEqual([
+      { kind: 'session', sessionId: 's1', note: 'x', date: '2026-06-10' },
     ]);
   });
 });
