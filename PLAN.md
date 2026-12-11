@@ -120,6 +120,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T15 | Szczegóły wybranego dnia na heatmapie | T14 |
 | T16 | Historia celów tygodniowych | T15 |
 | T17 | Scalanie kopii z drugiego urządzenia (import bez zastępowania) | T16 |
+| T18 | Poprawki z review T12–T17 (ostrzeżenie importu, błąd karty dnia, „Usuń” w trakcie edycji, autozapis notatki) | T17 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -206,3 +207,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-11 | T17: „Scal z danymi” obok „Zastąp dane” (T11); rekordy łączone po `id`, rekord lokalny zawsze wygrywa (brak pól daty zmiany w modelu); bez zmian modelu, `Backup` v2 i storage (zapis przez `replaceAll`) | zatwierdzone |
 | 2026-12-11 | T17: aktywny przedmiot z pliku o nazwie aktywnego lokalnego (jak `isNameTaken`) łączony z lokalnym — jego sesje i zagadnienia dostają lokalny `subjectId` | zatwierdzone |
 | 2026-12-11 | T17: pomijane są sesje z pliku nakładające się na sesje tego samego przedmiotu oraz sesje trwające; podgląd liczby dodanych / połączonych / pominiętych rekordów przed potwierdzeniem | zatwierdzone |
+| 2026-12-11 | T18: cztery nieblokujące uwagi z review T12–T17 w jednym małym zadaniu bez planu (kroki A–D w specyfikacji); `timer.setNote` bez zapisu i zdarzenia przy niezmienionej notatce | propozycja |
