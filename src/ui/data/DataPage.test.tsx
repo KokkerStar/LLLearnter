@@ -6,6 +6,7 @@ import { createAppServices, type AppServices } from '../../app/index.ts';
 import {
   BACKUP_VERSION,
   createBackup,
+  type ReviewTopic,
   type StudySession,
   type Subject,
 } from '../../domain/index.ts';
@@ -257,6 +258,215 @@ describe('DataPage', () => {
     expect(alert.textContent).toBe(
       'Nie udało się zaimportować danych. Dane na urządzeniu są bez zmian.',
     );
+    expect(onImported).not.toHaveBeenCalled();
+  });
+
+  function sampleM2Data() {
+    const baseCreated = Date.UTC(2026, 5, 1, 8, 0);
+    const localSubjects: Subject[] = [
+      {
+        id: 'L1',
+        name: 'Matematyka',
+        color: '#3b82f6',
+        weeklyGoalMinutes: 120,
+        createdAt: baseCreated,
+      },
+    ];
+    const localSessions: StudySession[] = [
+      {
+        id: 'Ls1',
+        subjectId: 'L1',
+        startedAt: Date.UTC(2026, 5, 10, 10, 0),
+        endedAt: Date.UTC(2026, 5, 10, 11, 0),
+        pausedMs: 0,
+        source: 'manual',
+        note: 'Pochodne',
+      },
+    ];
+    const localTopics: ReviewTopic[] = [
+      {
+        id: 'Lt1',
+        subjectId: 'L1',
+        text: 'Granice funkcji',
+        createdAt: baseCreated + 10 * MIN,
+      },
+    ];
+
+    const incomingBackup = createBackup(
+      [
+        { id: 'P1', name: ' matematyka ', color: '#ef4444', createdAt: baseCreated },
+        { id: 'P2', name: 'Fizyka', color: '#10b981', createdAt: baseCreated },
+      ],
+      [
+        {
+          id: 'Ps1',
+          subjectId: 'P1',
+          startedAt: Date.UTC(2026, 5, 11, 10, 0),
+          endedAt: Date.UTC(2026, 5, 11, 11, 0),
+          pausedMs: 0,
+          source: 'manual',
+          note: 'Całki',
+        },
+      ],
+      CLOCK,
+      [
+        {
+          id: 'Pt1',
+          subjectId: 'P1',
+          text: 'Szeregi',
+          createdAt: baseCreated + 20 * MIN,
+        },
+      ],
+    );
+
+    return {
+      local: { subjects: localSubjects, sessions: localSessions, topics: localTopics },
+      incomingBackup,
+    };
+  }
+
+  it('T17-U1: shows merge preview counts, joined subjects line, and ordered actions without mutating repos', async () => {
+    const { local, incomingBackup } = sampleM2Data();
+    const { repos, user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(incomingBackup)),
+    );
+
+    expect(
+      await within(region).findByText('Scalenie doda: przedmioty 1, sesje 1, zagadnienia 1.'),
+    ).toBeTruthy();
+    expect(within(region).getByText('Połączy przedmioty o tej samej nazwie: 1.')).toBeTruthy();
+    expect(within(region).queryByText(/^Pominie:/)).toBeNull();
+
+    const mergeButton = within(region).getByRole('button', { name: 'Scal z danymi' });
+    const replaceButton = within(region).getByRole('button', { name: 'Zastąp dane' });
+    const cancelButton = within(region).getByRole('button', { name: 'Anuluj' });
+    const buttons = within(region).getAllByRole('button');
+    expect(buttons.indexOf(mergeButton)).toBeLessThan(buttons.indexOf(replaceButton));
+    expect(buttons.indexOf(replaceButton)).toBeLessThan(buttons.indexOf(cancelButton));
+
+    expect(await repos.subjects.list({ includeArchived: true })).toEqual(local.subjects);
+    expect(await repos.sessions.listAll()).toEqual(local.sessions);
+    expect(await repos.topics.listAll()).toEqual(local.topics);
+  });
+
+  it('T17-U2: merges backup into repositories and calls onImported once on Scal z danymi', async () => {
+    const { local, incomingBackup } = sampleM2Data();
+    const { repos, onImported, user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(incomingBackup)),
+    );
+    await user.click(await within(region).findByRole('button', { name: 'Scal z danymi' }));
+
+    expect(onImported).toHaveBeenCalledTimes(1);
+    const subjects = await repos.subjects.list({ includeArchived: true });
+    expect(subjects.filter((s) => s.name.trim().toLowerCase() === 'matematyka')).toHaveLength(1);
+    expect(subjects.map((s) => s.id)).toEqual(['L1', 'P2']);
+
+    const sessions = await repos.sessions.listAll();
+    expect(sessions.map((s) => ({ id: s.id, subjectId: s.subjectId }))).toEqual([
+      { id: 'Ls1', subjectId: 'L1' },
+      { id: 'Ps1', subjectId: 'L1' },
+    ]);
+  });
+
+  it('T17-U3: renders only non-zero skipped categories for existing and active sessions', async () => {
+    const { local } = sampleM2Data();
+    const { user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+
+    const baseCreated = Date.UTC(2026, 5, 1, 8, 0);
+    const backupWithSkipped = createBackup(
+      [{ id: 'L1', name: 'Inna nazwa', color: '#000000', createdAt: baseCreated }],
+      [
+        {
+          id: 'Ls1',
+          subjectId: 'L1',
+          startedAt: Date.UTC(2026, 5, 10, 12, 0),
+          endedAt: Date.UTC(2026, 5, 10, 13, 0),
+          pausedMs: 0,
+          source: 'manual',
+        },
+        {
+          id: 'Ps-active',
+          subjectId: 'L1',
+          startedAt: Date.UTC(2026, 5, 14, 11, 30),
+          pausedMs: 0,
+          source: 'timer',
+        },
+      ],
+      CLOCK,
+      [{ id: 'Lt1', subjectId: 'L1', text: 'Inny temat', createdAt: baseCreated + 10 * MIN }],
+    );
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(backupWithSkipped)),
+    );
+
+    expect(
+      await within(region).findByText('Scalenie doda: przedmioty 0, sesje 0, zagadnienia 0.'),
+    ).toBeTruthy();
+    expect(
+      within(region).getByText('Pominie: już na urządzeniu 3, trwające sesje 1.'),
+    ).toBeTruthy();
+    expect(within(region).queryByText(/nakładające się sesje/)).toBeNull();
+    const mergeButton = within(region).getByRole('button', {
+      name: 'Scal z danymi',
+    }) as HTMLButtonElement;
+    expect(mergeButton.disabled).toBe(false);
+  });
+
+  it('T17-U4: shows alert and hides merge button when previewMerge rejects while keeping Zastąp dane available', async () => {
+    const { local, incomingBackup } = sampleM2Data();
+    const { services, user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+    vi.spyOn(services.backup, 'previewMerge').mockRejectedValue(new Error('preview failed'));
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(incomingBackup)),
+    );
+
+    const alert = await within(region).findByRole('alert');
+    expect(alert.textContent).toBe('Nie udało się przygotować scalenia.');
+    expect(within(region).queryByRole('button', { name: 'Scal z danymi' })).toBeNull();
+    expect(within(region).queryByText(/^Scalenie doda:/)).toBeNull();
+    expect(within(region).getByRole('button', { name: 'Zastąp dane' })).toBeTruthy();
+  });
+
+  it('T17-U5: shows error alert and skips onImported when repos.replaceAll rejects during merge', async () => {
+    const { local, incomingBackup } = sampleM2Data();
+    const { repos, onImported, user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(incomingBackup)),
+    );
+    const mergeButton = await within(region).findByRole('button', { name: 'Scal z danymi' });
+
+    vi.spyOn(repos, 'replaceAll').mockRejectedValue(new Error('write error'));
+    await user.click(mergeButton);
+
+    const alert = await within(region).findByRole('alert');
+    expect(alert.textContent).toBe('Nie udało się scalić danych.');
     expect(onImported).not.toHaveBeenCalled();
   });
 });

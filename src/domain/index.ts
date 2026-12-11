@@ -4,6 +4,7 @@ export * from './breakdown.ts';
 export * from './calendar.ts';
 export * from './dayDetail.ts';
 export * from './goals.ts';
+export * from './merge.ts';
 export * from './session.ts';
 export * from './sessionInput.ts';
 export * from './subject.ts';

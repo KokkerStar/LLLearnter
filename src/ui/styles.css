@@ -1593,8 +1593,8 @@ textarea {
   gap: 0.6rem;
   padding: 0.9rem;
   border-radius: var(--radius-sm);
-  background-color: var(--danger-bg);
-  border: 1px solid var(--danger-border);
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border-strong);
 }
 
 .data-confirm-summary {
@@ -1602,6 +1602,20 @@ textarea {
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-merge-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.data-merge-detail {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
