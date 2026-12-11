@@ -133,6 +133,10 @@ export function createTimerService(deps: AppDeps, events?: ChangeEmitter): Timer
         return { ok: false, error: 'noteTooLong' };
       }
 
+      if (trimmed === (active.note ?? '')) {
+        return { ok: true, session: active };
+      }
+
       const updated: StudySession = { ...active };
       if (trimmed.length === 0) {
         delete updated.note;
