@@ -132,7 +132,7 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
   }
 
   async function handleMarkDone(topic: OpenTopic) {
-    if (pendingAction !== null || undoing) {
+    if (savingEdit || pendingAction !== null || undoing) {
       return;
     }
     const key = topicKey(topic);
@@ -154,7 +154,7 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
   }
 
   async function handleRemove(topic: SubjectOpenTopic) {
-    if (pendingAction !== null || undoing) {
+    if (savingEdit || pendingAction !== null || undoing) {
       return;
     }
     const key = topicKey(topic);
@@ -393,7 +393,7 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
                           className="topics-checkbox"
                           type="checkbox"
                           checked={isMarkingDone}
-                          disabled={isActionBusy}
+                          disabled={isActionBusy || savingEdit}
                           onChange={() => void handleMarkDone(topic)}
                         />
                         <span className="topics-note">{topic.note}</span>
@@ -415,7 +415,7 @@ export function OpenTopics({ subjectId }: OpenTopicsProps) {
                               className="btn btn-ghost topics-action-btn"
                               type="button"
                               aria-label={`Usuń: ${topic.note}`}
-                              disabled={isActionBusy}
+                              disabled={isActionBusy || savingEdit}
                               onClick={() => void handleRemove(topic)}
                             >
                               Usuń
