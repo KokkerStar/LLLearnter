@@ -119,6 +119,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T14 | Edycja i usuwanie własnych zagadnień | T13 |
 | T15 | Szczegóły wybranego dnia na heatmapie | T14 |
 | T16 | Historia celów tygodniowych | T15 |
+| T17 | Scalanie kopii z drugiego urządzenia (import bez zastępowania) | T16 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -202,3 +203,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-10 | T16: tygodnie sprzed utworzenia przedmiotu pominięte (`createdAt < endsAt` tygodnia); sumy przez `GoalsService.getPastWeeks` (jeden odczyt sesji), ocena w czystej `goalHistory` w domenie | zatwierdzone |
 | 2026-12-11 | Pakiet przekazania (`docs/process/handoff.md`): Budowniczy → Architekt w opisie PR (szablon `.github/pull_request_template.md`), Architekt → Budowniczy/Dawid jako komentarz review w PR z blokiem „Następny krok”; merge tylko Dawid, akceptacja tylko od Dawida, maks. 2 rundy poprawek | zatwierdzone |
 | 2026-12-11 | CI na PR (`.github/workflows/ci.yml`): typecheck, lint, Prettier, granice warstw i LF (`scripts/check-boundaries.mjs`), zakres plików względem „Pliki” specyfikacji dla gałęzi `tNN-*` (`scripts/check-scope.mjs`), build, testy w trzech strefach | zatwierdzone |
+| 2026-12-11 | T17: „Scal z danymi” obok „Zastąp dane” (T11); rekordy łączone po `id`, rekord lokalny zawsze wygrywa (brak pól daty zmiany w modelu); bez zmian modelu, `Backup` v2 i storage (zapis przez `replaceAll`) | zatwierdzone |
+| 2026-12-11 | T17: aktywny przedmiot z pliku o nazwie aktywnego lokalnego (jak `isNameTaken`) łączony z lokalnym — jego sesje i zagadnienia dostają lokalny `subjectId` | zatwierdzone |
+| 2026-12-11 | T17: pomijane są sesje z pliku nakładające się na sesje tego samego przedmiotu oraz sesje trwające; podgląd liczby dodanych / połączonych / pominiętych rekordów przed potwierdzeniem | zatwierdzone |
