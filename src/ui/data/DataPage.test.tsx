@@ -469,4 +469,67 @@ describe('DataPage', () => {
     expect(alert.textContent).toBe('Nie udało się scalić danych.');
     expect(onImported).not.toHaveBeenCalled();
   });
+
+  it('T18-A1: places replace warning after Scal z danymi and before Zastąp dane inside .data-replace and groups merge preview with Scal z danymi in .data-merge', async () => {
+    const { local, incomingBackup } = sampleM2Data();
+    const { user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(incomingBackup)),
+    );
+
+    const mergePreviewLine = await within(region).findByText(
+      'Scalenie doda: przedmioty 1, sesje 1, zagadnienia 1.',
+    );
+    const mergeButton = within(region).getByRole('button', { name: 'Scal z danymi' });
+    const warning = within(region).getByText('Import zastąpi wszystkie dane na tym urządzeniu.');
+    const replaceButton = within(region).getByRole('button', { name: 'Zastąp dane' });
+
+    expect(mergeButton.compareDocumentPosition(warning) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
+      0,
+    );
+    expect(
+      warning.compareDocumentPosition(replaceButton) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+
+    const replaceContainer = warning.closest('.data-replace');
+    expect(replaceContainer).not.toBeNull();
+    expect(replaceButton.closest('.data-replace')).toBe(replaceContainer);
+
+    const mergeContainer = mergeButton.closest('.data-merge');
+    expect(mergeContainer).not.toBeNull();
+    expect(mergePreviewLine.closest('.data-merge')).toBe(mergeContainer);
+  });
+
+  it('T18-A2: hides merge button and preview lines when previewMerge rejects while keeping warning and Zastąp dane visible', async () => {
+    const { local, incomingBackup } = sampleM2Data();
+    const { services, user } = await renderDataPage(async ({ repos: targetRepos }) => {
+      await targetRepos.replaceAll(local);
+    });
+    vi.spyOn(services.backup, 'previewMerge').mockRejectedValue(new Error('preview failed'));
+
+    const region = screen.getByRole('region', { name: 'Dane' });
+    await user.upload(
+      within(region).getByLabelText('Importuj z pliku'),
+      makeJsonFile(JSON.stringify(incomingBackup)),
+    );
+
+    await within(region).findByRole('alert');
+    expect(within(region).queryByRole('button', { name: 'Scal z danymi' })).toBeNull();
+    expect(within(region).queryByText(/^Scalenie doda:/)).toBeNull();
+    expect(within(region).queryByText(/^Połączy przedmioty/)).toBeNull();
+    expect(within(region).queryByText(/^Pominie:/)).toBeNull();
+
+    const warning = within(region).getByText('Import zastąpi wszystkie dane na tym urządzeniu.');
+    const replaceButton = within(region).getByRole('button', { name: 'Zastąp dane' });
+    expect(warning).toBeTruthy();
+    expect(replaceButton).toBeTruthy();
+    const replaceContainer = warning.closest('.data-replace');
+    expect(replaceContainer).not.toBeNull();
+    expect(replaceButton.closest('.data-replace')).toBe(replaceContainer);
+  });
 });
