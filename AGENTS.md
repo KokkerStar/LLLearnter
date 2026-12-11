@@ -1,4 +1,4 @@
-# AGENTS.md — Study Tracker (LLLearnter)
+# AGENTS.md — Learnter (Study Tracker)
 
 Wspólne reguły dla wszystkich agentów w repo. Język pracy: polski (kod, identyfikatory i commity po angielsku).
 

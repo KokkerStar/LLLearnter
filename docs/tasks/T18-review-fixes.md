@@ -1,6 +1,6 @@
 # T18 — Poprawki z review T12–T17
 
-**Status:** approved (Dawid, 2026-12-11)
+**Status:** done (PR #53, review Architekta 2026-12-11)
 
 ## Cel
 

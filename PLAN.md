@@ -121,6 +121,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T16 | Historia celów tygodniowych | T15 |
 | T17 | Scalanie kopii z drugiego urządzenia (import bez zastępowania) | T16 |
 | T18 | Poprawki z review T12–T17 (ostrzeżenie importu, błąd karty dnia, „Usuń” w trakcie edycji, autozapis notatki) | T17 |
+| T19 | Zmiana nazwy aplikacji na „Learnter” (UI, manifest PWA, plik kopii, komunikaty) | T18 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -208,3 +209,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-11 | T17: aktywny przedmiot z pliku o nazwie aktywnego lokalnego (jak `isNameTaken`) łączony z lokalnym — jego sesje i zagadnienia dostają lokalny `subjectId` | zatwierdzone |
 | 2026-12-11 | T17: pomijane są sesje z pliku nakładające się na sesje tego samego przedmiotu oraz sesje trwające; podgląd liczby dodanych / połączonych / pominiętych rekordów przed potwierdzeniem | zatwierdzone |
 | 2026-12-11 | T18: cztery nieblokujące uwagi z review T12–T17 w jednym małym zadaniu bez planu (kroki A–D w specyfikacji); `timer.setNote` bez zapisu i zdarzenia przy niezmienionej notatce | zatwierdzone |
+| 2026-12-11 | T19: nazwa „Learnter” w tytule strony, nagłówku, manifeście PWA (`name`, `short_name`), nazwie pliku kopii (`learnter-RRRR-MM-DD.json`) i komunikatach importu; bez zmian: `BACKUP_FORMAT` (`lllearnter-backup`, zgodność starych kopii), nazwa bazy IndexedDB, nazwa paczki, repozytorium, `base` i adres GitHub Pages (zmiana repo/adresu = osobna decyzja) | propozycja |
