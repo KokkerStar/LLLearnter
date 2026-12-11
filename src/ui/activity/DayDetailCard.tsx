@@ -73,7 +73,7 @@ export function DayDetailCard({ date, today, from, refreshKey, onSelect }: DayDe
   const headingId = useId();
 
   const [detail, setDetail] = useState<DayDetail | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [errorDate, setErrorDate] = useState<DateKey | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,12 +86,12 @@ export function DayDetailCard({ date, today, from, refreshKey, onSelect }: DayDe
         .then((nextDetail) => {
           if (!cancelled && seq === requestSeq) {
             setDetail(nextDetail);
-            setLoadError(false);
+            setErrorDate(null);
           }
         })
         .catch(() => {
           if (!cancelled && seq === requestSeq) {
-            setLoadError(true);
+            setErrorDate(date);
           }
         });
     }
@@ -113,6 +113,7 @@ export function DayDetailCard({ date, today, from, refreshKey, onSelect }: DayDe
   const weekdayName = FULL_WEEKDAYS[weekdayIndex(date)] ?? '';
   const headingText = `${weekdayName}, ${formatDateKey(date)}${date === today ? ' (dziś)' : ''}`;
   const visibleDetail = detail && detail.date === date ? detail : null;
+  const hasLoadError = errorDate === date;
   const isPrevDisabled = date <= from;
   const isNextDisabled = date >= today;
 
@@ -144,7 +145,7 @@ export function DayDetailCard({ date, today, from, refreshKey, onSelect }: DayDe
         </div>
       </div>
 
-      {loadError ? (
+      {hasLoadError ? (
         <p className="app-alert" role="alert">
           {LOAD_ERROR_MESSAGE}
         </p>
