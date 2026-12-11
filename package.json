@@ -12,7 +12,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "format:check": "prettier --check src",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:scope": "node scripts/check-scope.mjs"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
