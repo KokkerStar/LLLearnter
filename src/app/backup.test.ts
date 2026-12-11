@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createBackup, parseBackup, type StudySession, type Subject } from '../domain/index.ts';
+import {
+  createBackup,
+  parseBackup,
+  type ReviewTopic,
+  type StudySession,
+  type Subject,
+} from '../domain/index.ts';
 import { createMemoryRepositories } from '../storage/index.ts';
 import { createBackupService } from './backup.ts';
 import { createAppServices } from './index.ts';
@@ -190,5 +196,133 @@ describe('createBackupService', () => {
     const expectedSessions = await repos1.sessions.listAll();
     expect(await repos2.topics.listAll()).toEqual(expectedTopics);
     expect(await repos2.sessions.listAll()).toEqual(expectedSessions);
+  });
+
+  function sampleM2(clock: number): {
+    local: { subjects: Subject[]; sessions: StudySession[]; topics: ReviewTopic[] };
+    incoming: ReturnType<typeof createBackup>;
+  } {
+    const baseCreated = Date.UTC(2026, 5, 1, 8, 0);
+    const localSubjects: Subject[] = [
+      {
+        id: 'L1',
+        name: 'Matematyka',
+        color: '#3b82f6',
+        weeklyGoalMinutes: 120,
+        createdAt: baseCreated,
+      },
+    ];
+    const localSessions: StudySession[] = [
+      {
+        id: 'Ls1',
+        subjectId: 'L1',
+        startedAt: Date.UTC(2026, 5, 10, 10, 0),
+        endedAt: Date.UTC(2026, 5, 10, 11, 0),
+        pausedMs: 0,
+        source: 'manual',
+        note: 'Pochodne',
+      },
+    ];
+    const localTopics: ReviewTopic[] = [
+      {
+        id: 'Lt1',
+        subjectId: 'L1',
+        text: 'Granice funkcji',
+        createdAt: baseCreated + 10 * MIN,
+      },
+    ];
+
+    const incoming = createBackup(
+      [
+        { id: 'P1', name: ' matematyka ', color: '#ef4444', createdAt: baseCreated },
+        { id: 'P2', name: 'Fizyka', color: '#10b981', createdAt: baseCreated },
+      ],
+      [
+        {
+          id: 'Ps1',
+          subjectId: 'P1',
+          startedAt: Date.UTC(2026, 5, 11, 10, 0),
+          endedAt: Date.UTC(2026, 5, 11, 11, 0),
+          pausedMs: 0,
+          source: 'manual',
+          note: 'Całki',
+        },
+      ],
+      clock,
+      [
+        {
+          id: 'Pt1',
+          subjectId: 'P1',
+          text: 'Szeregi',
+          createdAt: baseCreated + 20 * MIN,
+        },
+      ],
+    );
+
+    return {
+      local: { subjects: localSubjects, sessions: localSessions, topics: localTopics },
+      incoming,
+    };
+  }
+
+  it('T17-B1: previewMerge computes M2 merge summary without modifying repositories', async () => {
+    const { repos, backup, clock } = setup();
+    const { local, incoming } = sampleM2(clock);
+
+    await repos.replaceAll(local);
+
+    const summary = await backup.previewMerge(incoming);
+
+    expect(summary).toEqual({
+      added: { subjects: 1, sessions: 1, topics: 1 },
+      joinedSubjects: 1,
+      skipped: { existing: 0, overlapping: 0, active: 0 },
+    });
+    expect(await repos.subjects.list({ includeArchived: true })).toEqual(local.subjects);
+    expect(await repos.sessions.listAll()).toEqual(local.sessions);
+    expect(await repos.topics.listAll()).toEqual(local.topics);
+  });
+
+  it('T17-B2: mergeData persists merged records so subsequent exportData contains local and added data', async () => {
+    const { repos, backup, clock } = setup();
+    const { local, incoming } = sampleM2(clock);
+
+    await repos.replaceAll(local);
+
+    const preview = await backup.previewMerge(incoming);
+    const merged = await backup.mergeData(incoming);
+
+    expect(merged).toEqual(preview);
+
+    const exported = await backup.exportData();
+    const parsed = parseBackup(exported.json);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+
+    expect(parsed.backup.subjects).toEqual([...local.subjects, incoming.subjects[1]!]);
+    expect(parsed.backup.sessions).toEqual([
+      ...local.sessions,
+      { ...incoming.sessions[0]!, subjectId: 'L1' },
+    ]);
+    expect(parsed.backup.topics).toEqual([
+      ...local.topics,
+      { ...incoming.topics[0]!, subjectId: 'L1' },
+    ]);
+  });
+
+  it('T17-B3: mergeData propagates rejection when repos.replaceAll fails and keeps local data intact', async () => {
+    const { repos, backup, clock } = setup();
+    const { local, incoming } = sampleM2(clock);
+
+    await repos.replaceAll(local);
+    vi.spyOn(repos, 'replaceAll').mockRejectedValue(new Error('disk full'));
+
+    await expect(backup.mergeData(incoming)).rejects.toThrow('disk full');
+
+    expect(await repos.subjects.list({ includeArchived: true })).toEqual(local.subjects);
+    expect(await repos.sessions.listAll()).toEqual(local.sessions);
+    expect(await repos.topics.listAll()).toEqual(local.topics);
   });
 });
