@@ -180,4 +180,54 @@ describe('DayDetailCard', () => {
     const alert = await within(card).findByRole('alert');
     expect(alert.textContent).toBe('Nie udało się wczytać szczegółów dnia.');
   });
+
+  it('T18-B1: hides day detail error immediately when changing day and shows new day content', async () => {
+    let releasePrevDay: (() => void) | undefined;
+    const prevDayGate = new Promise<void>((resolve) => {
+      releasePrevDay = resolve;
+    });
+
+    const { user } = await renderApp(async ({ repos, services }) => {
+      const math = await services.subjects.create({ name: 'Matematyka', color: '#2563eb' });
+      if (!math.ok) return;
+
+      await repos.sessions.save({
+        id: 'ses-prev',
+        subjectId: math.subject.id,
+        startedAt: Date.UTC(2026, 5, 13, 8, 0),
+        endedAt: Date.UTC(2026, 5, 13, 9, 0),
+        pausedMs: 0,
+        source: 'manual',
+        note: 'powtórka',
+      });
+
+      const originalGetDay = services.activity.getDay.bind(services.activity);
+      vi.spyOn(services.activity, 'getDay').mockImplementation((targetDate) => {
+        if (targetDate === '2026-06-14') {
+          return Promise.reject(new Error('db-day-14'));
+        }
+        const detailPromise = originalGetDay(targetDate);
+        return prevDayGate.then(() => detailPromise);
+      });
+    });
+
+    const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
+    const todayCard = await within(activityRegion).findByRole('region', {
+      name: 'niedziela, 14.06.2026 (dziś)',
+    });
+    const alert = await within(todayCard).findByRole('alert');
+    expect(alert.textContent).toBe('Nie udało się wczytać szczegółów dnia.');
+
+    await user.click(within(todayCard).getByRole('button', { name: 'Poprzedni dzień' }));
+
+    const prevCard = await within(activityRegion).findByRole('region', {
+      name: 'sobota, 13.06.2026',
+    });
+    expect(within(prevCard).queryByRole('alert')).toBeNull();
+
+    releasePrevDay?.();
+    expect(await within(prevCard).findByText('Łącznie: 1 h')).toBeTruthy();
+    expect(within(prevCard).getByText('powtórka')).toBeTruthy();
+    expect(within(prevCard).queryByRole('alert')).toBeNull();
+  });
 });

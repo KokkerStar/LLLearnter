@@ -260,4 +260,68 @@ describe('timer service', () => {
 
     expect(await timer.setNote('a'.repeat(201))).toEqual({ ok: false, error: 'noteTooLong' });
   });
+
+  it('T18-D1: skips save and session events when trimmed note matches existing note, then saves and emits on change', async () => {
+    const clock = Date.UTC(2026, 5, 14, 12, 0);
+    let seq = 0;
+    const repos = createMemoryRepositories();
+    const services = createAppServices({
+      repos,
+      now: () => clock,
+      newId: () => `id-${++seq}`,
+      timeZone: () => 'Europe/Warsaw',
+    });
+
+    const sub = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!sub.ok) return;
+
+    await services.timer.start(sub.subject.id);
+    const initial = await services.timer.setNote('x');
+    expect(initial.ok).toBe(true);
+    if (!initial.ok) return;
+
+    const saveSpy = vi.spyOn(repos.sessions, 'save');
+    const listener = vi.fn();
+    services.sessions.subscribe(listener);
+
+    const unchanged = await services.timer.setNote('  x ');
+    expect(unchanged).toEqual({ ok: true, session: initial.session });
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+
+    const changed = await services.timer.setNote('y');
+    expect(changed.ok).toBe(true);
+    if (changed.ok) {
+      expect(changed.session.note).toBe('y');
+    }
+    expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('T18-D2: skips save and session events when setting whitespace-only note on active session without note', async () => {
+    const clock = Date.UTC(2026, 5, 14, 12, 0);
+    let seq = 0;
+    const repos = createMemoryRepositories();
+    const services = createAppServices({
+      repos,
+      now: () => clock,
+      newId: () => `id-${++seq}`,
+      timeZone: () => 'Europe/Warsaw',
+    });
+
+    const sub = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+    if (!sub.ok) return;
+
+    const started = await services.timer.start(sub.subject.id);
+    if (!started.ok) return;
+
+    const saveSpy = vi.spyOn(repos.sessions, 'save');
+    const listener = vi.fn();
+    services.sessions.subscribe(listener);
+
+    const result = await services.timer.setNote('   ');
+    expect(result).toEqual({ ok: true, session: started.session });
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
 });

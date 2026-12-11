@@ -51,6 +51,7 @@ function formatSkippedSummary(summary: MergeSummary): string | null {
 export function DataPage({ onImported = defaultOnImported }: DataPageProps) {
   const { backup } = useAppServices();
   const inputId = useId();
+  const replaceWarningId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewRequestRef = useRef(0);
 
@@ -250,21 +251,18 @@ export function DataPage({ onImported = defaultOnImported }: DataPageProps) {
               {`Kopia z ${formatDateTime(pending.exportedAt)}. Przedmioty: ${pending.subjects.length}, sesje: ${pending.sessions.length}.`}
             </p>
             {mergePreview?.status === 'ready' ? (
-              <div className="data-merge-preview">
-                <p className="data-confirm-summary">
-                  {`Scalenie doda: przedmioty ${mergePreview.summary.added.subjects}, sesje ${mergePreview.summary.added.sessions}, zagadnienia ${mergePreview.summary.added.topics}.`}
-                </p>
-                {mergePreview.summary.joinedSubjects > 0 ? (
-                  <p className="data-merge-detail">
-                    {`Połączy przedmioty o tej samej nazwie: ${mergePreview.summary.joinedSubjects}.`}
+              <div className="data-merge">
+                <div className="data-merge-preview">
+                  <p className="data-confirm-summary">
+                    {`Scalenie doda: przedmioty ${mergePreview.summary.added.subjects}, sesje ${mergePreview.summary.added.sessions}, zagadnienia ${mergePreview.summary.added.topics}.`}
                   </p>
-                ) : null}
-                {skippedSummary ? <p className="data-merge-detail">{skippedSummary}</p> : null}
-              </div>
-            ) : null}
-            <p className="data-confirm-warning">{IMPORT_WARNING_TEXT}</p>
-            <div className="data-confirm-actions">
-              {mergePreview?.status === 'ready' ? (
+                  {mergePreview.summary.joinedSubjects > 0 ? (
+                    <p className="data-merge-detail">
+                      {`Połączy przedmioty o tej samej nazwie: ${mergePreview.summary.joinedSubjects}.`}
+                    </p>
+                  ) : null}
+                  {skippedSummary ? <p className="data-merge-detail">{skippedSummary}</p> : null}
+                </div>
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -273,15 +271,23 @@ export function DataPage({ onImported = defaultOnImported }: DataPageProps) {
                 >
                   Scal z danymi
                 </button>
-              ) : null}
+              </div>
+            ) : null}
+            <div className="data-replace">
+              <p className="data-confirm-warning" id={replaceWarningId}>
+                {IMPORT_WARNING_TEXT}
+              </p>
               <button
                 type="button"
                 className="btn btn-danger"
                 disabled={busy}
+                aria-describedby={replaceWarningId}
                 onClick={() => void handleConfirmImport()}
               >
                 Zastąp dane
               </button>
+            </div>
+            <div className="data-confirm-actions">
               <button
                 type="button"
                 className="btn btn-ghost"

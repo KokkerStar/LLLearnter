@@ -425,4 +425,73 @@ describe('OpenTopics', () => {
     expect(deleteAlert.textContent).toBe('Nie udało się zapisać zmian.');
     expect(within(topicsRegion).getByRole('checkbox', { name: 'całki' })).toBeTruthy();
   });
+
+  it('T18-C1: disables delete buttons and checkboxes for all items while saving topic edit and re-enables them after completion', async () => {
+    let releaseUpdate: (() => void) | undefined;
+    const updateGate = new Promise<void>((resolve) => {
+      releaseUpdate = resolve;
+    });
+
+    const { user } = await renderApp(async ({ repos, services }) => {
+      const math = await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      if (!math.ok) return;
+
+      await repos.topics.save({
+        id: 'top-1',
+        subjectId: math.subject.id,
+        text: 'całki',
+        createdAt: Date.UTC(2026, 5, 11, 8, 0),
+      });
+      await repos.topics.save({
+        id: 'top-2',
+        subjectId: math.subject.id,
+        text: 'pochodne',
+        createdAt: Date.UTC(2026, 5, 12, 8, 0),
+      });
+
+      const originalUpdateText = services.topics.updateText.bind(services.topics);
+      vi.spyOn(services.topics, 'updateText').mockImplementation((topicId, text) =>
+        updateGate.then(() => originalUpdateText(topicId, text)),
+      );
+    });
+
+    const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    await user.click(await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' }));
+
+    const form = within(topicsRegion).getByRole('form', { name: 'Edycja zagadnienia' });
+    await user.click(within(form).getByRole('button', { name: 'Zapisz' }));
+
+    const deleteOther = within(topicsRegion).getByRole('button', {
+      name: 'Usuń: pochodne',
+    }) as HTMLButtonElement;
+    const checkboxOther = within(topicsRegion).getByRole('checkbox', {
+      name: 'pochodne',
+    }) as HTMLInputElement;
+    const editOther = within(topicsRegion).getByRole('button', {
+      name: 'Edytuj: pochodne',
+    }) as HTMLButtonElement;
+
+    expect(deleteOther.disabled).toBe(true);
+    expect(checkboxOther.disabled).toBe(true);
+    expect(editOther.disabled).toBe(true);
+
+    releaseUpdate?.();
+
+    await waitFor(() => {
+      expect(within(topicsRegion).queryByRole('form', { name: 'Edycja zagadnienia' })).toBeNull();
+    });
+
+    expect(
+      (within(topicsRegion).getByRole('button', { name: 'Usuń: pochodne' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(
+      (within(topicsRegion).getByRole('checkbox', { name: 'pochodne' }) as HTMLInputElement)
+        .disabled,
+    ).toBe(false);
+    expect(
+      (within(topicsRegion).getByRole('button', { name: 'Edytuj: pochodne' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
 });
