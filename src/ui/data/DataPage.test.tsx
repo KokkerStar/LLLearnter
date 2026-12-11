@@ -489,9 +489,9 @@ describe('DataPage', () => {
     const warning = within(region).getByText('Import zastąpi wszystkie dane na tym urządzeniu.');
     const replaceButton = within(region).getByRole('button', { name: 'Zastąp dane' });
 
-    expect(mergeButton.compareDocumentPosition(warning) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
-      0,
-    );
+    expect(
+      mergeButton.compareDocumentPosition(warning) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
     expect(
       warning.compareDocumentPosition(replaceButton) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
