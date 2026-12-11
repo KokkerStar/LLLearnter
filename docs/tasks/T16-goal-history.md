@@ -1,6 +1,6 @@
 # T16 — Historia celów tygodniowych
 
-**Status:** approved (Dawid, 2026-12-10)
+**Status:** done (PR #48, review Architekta 2026-12-10)
 
 ## Cel
 

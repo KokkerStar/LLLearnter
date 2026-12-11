@@ -16,9 +16,11 @@ Aplikacja wspierająca regularną naukę: timer sesji nauki per przedmiot, heatm
 
 1. Architekt pisze zadanie `docs/tasks/TNN-<slug>.md` w formacie specyfikacji (niżej). Status `proposed`.
 2. Dawid akceptuje: merge PR ze specyfikacją o statusie `approved` albo zmiana statusu na jego prośbę. Budowniczy bierze tylko zadania `approved`, które są na `main`.
-3. Budowniczy realizuje zadanie na osobnej gałęzi, otwiera PR i dołącza raport.
-4. Architekt robi review względem kryteriów akceptacji → poprawki albo rekomendacja merge. Merge robi Dawid.
+3. Budowniczy realizuje zadanie na gałęzi `tNN-<slug>`, otwiera PR z szablonu i dołącza raport z **pakietem przekazania**; przekazuje dalej dopiero przy zielonym CI.
+4. Architekt robi review na SHA z pakietu → komentarz review w PR z werdyktem i blokiem „Następny krok” (poprawki dla Budowniczego albo rekomendacja merge). Merge robi Dawid.
 5. Decyzja, która zmienia architekturę, model danych lub zakres → wpis w `PLAN.md` (sekcja „Decyzje”) w tym samym PR.
+
+Pakiet przekazania (format, kto pisze go gdzie, zasady przekazania i bezpieczniki): [`docs/process/handoff.md`](docs/process/handoff.md) — czytaj przed otwarciem PR albo review.
 
 Zmiana zakresu w trakcie zadania: Budowniczy zatrzymuje się i opisuje potrzebę w raporcie (sekcja „Pytania”); Architekt aktualizuje specyfikację.
 
@@ -44,6 +46,7 @@ W opisie PR:
 - **Kryteria akceptacji** — każdy punkt ze specyfikacji: ✅/❌ + dowód (wynik komendy, test).
 - **Odstępstwa** — każde odejście od specyfikacji z powodem (albo „brak”).
 - **Pytania / ryzyka** — rzeczy do decyzji Architekta lub Dawida (albo „brak”).
+- **Pakiet przekazania** — wg `docs/process/handoff.md`; szablon: `.github/pull_request_template.md`.
 
 ### Format odpowiedzi Architekta na zadanie
 
@@ -84,4 +87,4 @@ Kandydaci na później: [`PLAN.md`](PLAN.md#skille-kandydaci).
 - **Storage za repozytorium.** UI i domena korzystają z interfejsów repozytoriów; konkretna baza jest wymienialną implementacją.
 - **Jeden model danych.** `Subject`, `StudySession`, `DailySummary` zgodnie z `PLAN.md`; nowe pole albo typ → najpierw wpis w `PLAN.md`.
 - **Przypadki brzegowe obsłużone jawnie i pokryte testami:** pusty stan (brak przedmiotów/sesji), dzień z 0 minut, granica dnia i strefa czasowa (sesja przez północ, zmiana czasu DST), usunięcie przedmiotu z sesjami, bardzo długa sesja. Reguły dla każdego: `PLAN.md`, sekcja „Przypadki brzegowe”.
-- **Małe zmiany.** Jedno zadanie = jeden PR, który przechodzi lint, typecheck i testy.
+- **Małe zmiany.** Jedno zadanie = jeden PR z zielonym CI (`.github/workflows/ci.yml`: typecheck, lint, format, granice warstw, zakres plików, build, testy w trzech strefach). Te same checki lokalnie: `npm run format:check`, `npm run check:boundaries`, `npm run check:scope`.
