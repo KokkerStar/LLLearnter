@@ -1,6 +1,6 @@
 # T17 — Scalanie kopii z drugiego urządzenia
 
-**Status:** approved (Dawid, 2026-12-11)
+**Status:** done (PR #51, review Architekta 2026-12-11)
 
 ## Cel
 
