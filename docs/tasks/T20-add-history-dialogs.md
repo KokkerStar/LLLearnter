@@ -1,6 +1,6 @@
 # T20 — Przyciski „Dodaj” i „Historia” z oknami zamiast stałych sekcji
 
-**Status:** approved
+**Status:** done (PR #58, review Architekta 2026-12-16)
 
 ## Cel
 

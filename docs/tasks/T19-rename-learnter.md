@@ -1,6 +1,6 @@
 # T19 — Nazwa aplikacji „Learnter”
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 

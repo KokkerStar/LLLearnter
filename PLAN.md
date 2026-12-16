@@ -123,6 +123,8 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T18 | Poprawki z review T12–T17 (ostrzeżenie importu, błąd karty dnia, „Usuń” w trakcie edycji, autozapis notatki) | T17 |
 | T19 | Zmiana nazwy aplikacji na „Learnter” (UI, manifest PWA, plik kopii, komunikaty) | T18 |
 | T20 | Przyciski „Dodaj” i „Historia”: ręczna sesja i historia sesji w oknach zamiast stałych sekcji | T18 |
+| T21 | Heatmapa jako karta główna, pasek „Start” z pigułkami przedmiotów, „Przedmioty” i „Dane” w oknie „Ustawienia” | T19, T20 |
+| T22 | Motyw ciemny i jasny oraz wybór koloru akcentu | T21 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -210,8 +212,11 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-11 | T17: aktywny przedmiot z pliku o nazwie aktywnego lokalnego (jak `isNameTaken`) łączony z lokalnym — jego sesje i zagadnienia dostają lokalny `subjectId` | zatwierdzone |
 | 2026-12-11 | T17: pomijane są sesje z pliku nakładające się na sesje tego samego przedmiotu oraz sesje trwające; podgląd liczby dodanych / połączonych / pominiętych rekordów przed potwierdzeniem | zatwierdzone |
 | 2026-12-11 | T18: cztery nieblokujące uwagi z review T12–T17 w jednym małym zadaniu bez planu (kroki A–D w specyfikacji); `timer.setNote` bez zapisu i zdarzenia przy niezmienionej notatce | zatwierdzone |
-| 2026-12-11 | T19: nazwa „Learnter” w tytule strony, nagłówku, manifeście PWA (`name`, `short_name`), nazwie pliku kopii (`learnter-RRRR-MM-DD.json`) i komunikatach importu; bez zmian: `BACKUP_FORMAT` (`lllearnter-backup`, zgodność starych kopii), nazwa bazy IndexedDB, nazwa paczki, repozytorium, `base` i adres GitHub Pages (zmiana repo/adresu = osobna decyzja) | propozycja |
+| 2026-12-11 | T19: nazwa „Learnter” w tytule strony, nagłówku, manifeście PWA (`name`, `short_name`), nazwie pliku kopii (`learnter-RRRR-MM-DD.json`) i komunikatach importu; bez zmian: `BACKUP_FORMAT` (`lllearnter-backup`, zgodność starych kopii), nazwa bazy IndexedDB, nazwa paczki, repozytorium, `base` i adres GitHub Pages (zmiana repo/adresu = osobna decyzja) | zatwierdzone (Dawid, 2026-12-16) |
 | 2026-12-16 | T20: nagłówek z przyciskami „Dodaj” (okno dodawania ręcznej sesji) i „Historia” (okno historii sesji); sekcja historii i formularz znikają z głównego ekranu; funkcje T05b/T05c/T12 bez zmian | zatwierdzone |
 | 2026-12-16 | T20: okna jako natywny `<dialog>` + `showModal()` we wspólnym `ui/common/Dialog.tsx` (Escape, „wstecz”, inert tła i zwrot fokusu natywnie; klik w tło skryptem; scroll lock przez `overscroll-behavior`); bez bibliotek UI | zatwierdzone |
 | 2026-12-16 | T20: zamknięcie okna nie gubi stanu (treść stale zamontowana): szkic dodawania i edycja w historii zostają; „Anuluj” i udany zapis czyszczą formularz dodawania | zatwierdzone |
 | 2026-12-16 | T20: przycisk „Dodaj” w nagłówku ma dostępną nazwę „Dodaj sesję” (`aria-label`), bo „Dodaj” przedmiotu i zagadnienia też są na ekranie; zgłoszone przez Budowniczego (kolizja z U1) | zatwierdzone (merge PR #57) |
+| 2026-12-16 | T21: główny ekran od góry: karta „Aktywność” (seria, dziś, heatmapa), pasek „Start”, potem cele i podsumowanie; „Przedmioty” i „Dane” w oknie „Ustawienia” (ikona w nagłówku, `Dialog` z T20); motyw niebieski | zatwierdzone (Dawid, 2026-12-16) |
+| 2026-12-16 | T21: wybór przedmiotu w timerze jako pigułki (natywne radia w `fieldset`) zamiast `<select>`; „Dziś” w karcie aktywności z komórki dzisiejszego dnia heatmapy (bez zmian w `src/app/` i domenie); od 1024 px szerokość 64rem i heatmapa bez przewijania | propozycja |
+| 2026-12-16 | T22 (po T21): motyw ciemny i jasny (domyślnie wg systemu, z wyborem ręcznym) i wybór koloru akcentu z małej puli sprawdzonej pod kątem kontrastu; ustawienie zapisane w przeglądarce poza danymi nauki (bez zmian modelu i `Backup`) | propozycja |
