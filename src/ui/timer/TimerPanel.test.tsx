@@ -52,6 +52,11 @@ async function renderApp(
   };
 }
 
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Ustawienia' }));
+  return screen.getByRole('dialog', { name: 'Ustawienia' });
+}
+
 describe('TimerPanel', () => {
   it('W1: shows guidance message without Start button when there are no active subjects', async () => {
     await renderApp();
@@ -233,8 +238,9 @@ describe('TimerPanel', () => {
   it('W8: shows newly added subject from SubjectsPage in TimerPanel select without reload', async () => {
     const { user } = await renderApp();
 
-    const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const settingsDialog = await openSettings(user);
+    const subjectsRegion = within(settingsDialog).getByRole('region', { name: 'Przedmioty' });
 
     await within(subjectsRegion).findByText(
       'Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.',
@@ -242,6 +248,7 @@ describe('TimerPanel', () => {
 
     await user.type(within(subjectsRegion).getByLabelText('Nazwa'), 'Biologia');
     await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
+    await user.click(within(settingsDialog).getByRole('button', { name: 'Zamknij' }));
 
     expect(await within(timerRegion).findByRole('option', { name: 'Biologia' })).toBeTruthy();
   });

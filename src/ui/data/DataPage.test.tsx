@@ -116,9 +116,15 @@ function makeJsonFile(text: string): File {
   return new File([text], 'kopia.json', { type: 'application/json' });
 }
 
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Ustawienia' }));
+  return screen.getByRole('dialog', { name: 'Ustawienia' });
+}
+
 describe('DataPage', () => {
   it('U1: renders Dane region in App with export button and import file input', async () => {
-    await renderApp();
+    const { user } = await renderApp();
+    await openSettings(user);
 
     const region = screen.getByRole('region', { name: 'Dane' });
     expect(within(region).getByRole('button', { name: 'Eksportuj dane' })).toBeTruthy();
