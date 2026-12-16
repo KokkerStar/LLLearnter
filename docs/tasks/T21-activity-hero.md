@@ -1,6 +1,6 @@
 # T21 — Heatmapa jako główna karta, pasek „Start”, okno „Ustawienia”
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
