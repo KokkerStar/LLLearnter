@@ -94,4 +94,33 @@ describe('App layout and settings dialog', () => {
     expect(screen.queryByRole('dialog', { name: 'Ustawienia' })).toBeNull();
     expect(document.activeElement).toBe(settingsButton);
   });
+
+  it('T21-L3: opens Ustawienia from Dodaj przedmiot in Sesja and selects added subject radio after closing', async () => {
+    const { user } = await renderApp();
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const addSubjectButton = await within(timerRegion).findByRole('button', {
+      name: 'Dodaj przedmiot',
+    });
+    await user.click(addSubjectButton);
+
+    const settingsDialog = screen.getByRole('dialog', { name: 'Ustawienia' }) as HTMLDialogElement;
+    const subjectsRegion = within(settingsDialog).getByRole('region', { name: 'Przedmioty' });
+    const nameInput = within(subjectsRegion).getByLabelText('Nazwa');
+    expect(document.activeElement).toBe(nameInput);
+
+    await user.type(nameInput, 'Fizyka');
+    await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
+    await within(subjectsRegion).findByText('Fizyka');
+
+    act(() => {
+      settingsDialog.close();
+    });
+    expect(screen.queryByRole('dialog', { name: 'Ustawienia' })).toBeNull();
+
+    const physicsRadio = (await within(timerRegion).findByRole('radio', {
+      name: 'Fizyka',
+    })) as HTMLInputElement;
+    expect(physicsRadio.checked).toBe(true);
+  });
 });

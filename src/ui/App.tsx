@@ -104,7 +104,7 @@ export function App({ services }: AppProps) {
         </header>
         <div className="app-content">
           <ActivityPage />
-          <TimerPanel />
+          <TimerPanel onAddSubject={openSettings} />
           <div className="app-secondary">
             <WeeklyGoalsPage />
             <SummaryPage />

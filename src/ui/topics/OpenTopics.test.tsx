@@ -132,8 +132,7 @@ describe('OpenTopics', () => {
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await within(topicsRegion).findByRole('checkbox', { name: 'y' });
 
-    const select = within(timerRegion).getByLabelText('Przedmiot');
-    await user.selectOptions(select, 'id-2');
+    await user.click(within(timerRegion).getByRole('radio', { name: 'Fizyka' }));
 
     expect(await within(topicsRegion).findByRole('checkbox', { name: 'z' })).toBeTruthy();
     expect(within(topicsRegion).queryByRole('checkbox', { name: 'y' })).toBeNull();
@@ -257,7 +256,7 @@ describe('OpenTopics', () => {
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     expect(await within(topicsRegion).findByRole('checkbox', { name: 't' })).toBeTruthy();
 
-    await user.selectOptions(within(timerRegion).getByLabelText('Przedmiot'), 'id-2');
+    await user.click(within(timerRegion).getByRole('radio', { name: 'Fizyka' }));
 
     await waitFor(() => {
       expect(within(topicsRegion).queryByRole('checkbox', { name: 't' })).toBeNull();
