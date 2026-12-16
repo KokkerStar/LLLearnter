@@ -1,6 +1,6 @@
 # T19 — Nazwa aplikacji „Learnter”
 
-**Status:** approved
+**Status:** done (PR #60, review Architekta 2026-12-16)
 
 ## Cel
 
