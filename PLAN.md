@@ -214,3 +214,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-16 | T20: nagłówek z przyciskami „Dodaj” (okno dodawania ręcznej sesji) i „Historia” (okno historii sesji); sekcja historii i formularz znikają z głównego ekranu; funkcje T05b/T05c/T12 bez zmian | zatwierdzone |
 | 2026-12-16 | T20: okna jako natywny `<dialog>` + `showModal()` we wspólnym `ui/common/Dialog.tsx` (Escape, „wstecz”, inert tła i zwrot fokusu natywnie; klik w tło skryptem; scroll lock przez `overscroll-behavior`); bez bibliotek UI | zatwierdzone |
 | 2026-12-16 | T20: zamknięcie okna nie gubi stanu (treść stale zamontowana): szkic dodawania i edycja w historii zostają; „Anuluj” i udany zapis czyszczą formularz dodawania | zatwierdzone |
+| 2026-12-16 | T20: przycisk „Dodaj” w nagłówku ma dostępną nazwę „Dodaj sesję” (`aria-label`), bo „Dodaj” przedmiotu i zagadnienia też są na ekranie; zgłoszone przez Budowniczego (kolizja z U1) | zatwierdzone (merge PR #57) |

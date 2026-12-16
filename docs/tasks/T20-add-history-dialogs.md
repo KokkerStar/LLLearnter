@@ -46,7 +46,7 @@ Reguły:
 
 ### `src/ui/App.tsx`
 
-- Nagłówek: tytuł + pasek akcji z przyciskami „Dodaj” (`btn-primary`) i „Historia” (`btn-secondary`), oba `aria-haspopup="dialog"`.
+- Nagłówek: tytuł + pasek akcji z przyciskami „Dodaj” (`btn-primary`, `aria-label="Dodaj sesję"`) i „Historia” (`btn-secondary`), oba `aria-haspopup="dialog"`. Widoczny tekst „Dodaj”, dostępna nazwa „Dodaj sesję”: na ekranie są też „Dodaj” przedmiotu (`SubjectsPage`) i „Dodaj” zagadnienia (`OpenTopics`), a nazwa zaczyna się od widocznego tekstu (WCAG 2.5.3). W testach: `getByRole('button', { name: 'Dodaj sesję' })`.
 - Stan `openPanel: 'add' | 'history' | null`; najwyżej jedno okno otwarte.
 - Kolejność sekcji na głównym ekranie: `TimerPanel`, `WeeklyGoalsPage`, `ActivityPage`, `SummaryPage`, `SubjectsPage`, `DataPage` (bez `SessionsPage`).
 - Pod paskiem akcji `<p role="status">` z tekstem „Dodano sesję.” po udanym dodaniu; czyszczony przy kolejnym otwarciu „Dodaj”.
@@ -103,7 +103,7 @@ Zmień: `src/ui/App.tsx`, `src/ui/sessions/SessionsPage.tsx`, `src/ui/sessions/S
 ## Ograniczenia
 
 - Bez nowych zależności i bibliotek UI. Domena, `src/app/`, storage, model danych i `SessionForm` bez zmian.
-- Zmiany istniejących testów tylko w krokach dochodzenia do widoku: kliknięcie „Historia” przed zapytaniem o region „Historia sesji”, „Dodaj” zamiast „Dodaj sesję ręcznie”, zapytania o formularz dodawania i jego alerty w oknie „Dodaj sesję” zamiast w regionie historii, ponowne otwarcie „Historii” po dodaniu. Oczekiwane wartości i asercje o danych bez zmian.
+- Zmiany istniejących testów tylko w krokach dochodzenia do widoku: kliknięcie „Historia” przed zapytaniem o region „Historia sesji”, przycisk „Dodaj sesję” zamiast „Dodaj sesję ręcznie”, zapytania o formularz dodawania i jego alerty w oknie „Dodaj sesję” zamiast w regionie historii, ponowne otwarcie „Historii” po dodaniu. Oczekiwane wartości i asercje o danych bez zmian.
 - Testy: `clock = Date.UTC(2026, 5, 14, 12, 0)`, `timeZone: () => 'Europe/Warsaw'`, `createMemoryRepositories()`, `newId` z licznika. Test ID: prefiks `T20-`.
 
 ## Kryteria akceptacji
@@ -122,7 +122,7 @@ Zmień: `src/ui/App.tsx`, `src/ui/sessions/SessionsPage.tsx`, `src/ui/sessions/S
 | T20-D4 | `Dialog.test.tsx` | `pointerdown` wewnątrz, `pointerup` poza | `onClose` niewywołane |
 | T20-D5 | `Dialog.test.tsx` | klik „Zamknij” | `onClose` raz |
 | T20-D6 | `Dialog.test.tsx` | `initialFocus="input"`; otwarcie | `document.activeElement` = to pole |
-| T20-A1 | `App.test.tsx` | start aplikacji | przyciski „Dodaj” i „Historia” widoczne; brak regionu „Historia sesji” i formularza „Dodaj sesję ręcznie” w drzewie dostępności |
+| T20-A1 | `App.test.tsx` | start aplikacji | przyciski o nazwach „Dodaj sesję” (tekst „Dodaj”) i „Historia” widoczne; `getByRole('button', { name: 'Dodaj' })` w `SubjectsPage` (U1) nadal znajduje jeden przycisk; brak regionu „Historia sesji” i formularza „Dodaj sesję ręcznie” w drzewie dostępności |
 | T20-A2 | `App.test.tsx` | „Dodaj” → zapis poprawnej sesji | okno zamknięte, status „Dodano sesję.”, sesja w repo; „Historia” → sesja na liście z „ręczna” |
 | T20-A3 | `App.test.tsx` | „Dodaj” → zmiana notatki → `dialog.close()` → „Dodaj” | notatka zachowana; „Anuluj” → „Dodaj” → pusta notatka |
 | T20-A4 | `App.test.tsx` | `sessions.add` rzuca | alert zapisu w oknie, okno otwarte, wartości pól zachowane |
