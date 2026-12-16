@@ -64,6 +64,7 @@ Skille projektu leżą w `.claude/skills/`. Kto, kiedy i po co:
 | `tdd` | Budowniczy | każda zmiana w `src/domain/` i `src/storage/`: najpierw test czerwony, potem zielony |
 | `vercel-react-best-practices` | Budowniczy, Architekt w review | komponenty i hooki w `src/ui/` |
 | `frontend-design` | Budowniczy | nowy widok lub zmiana wyglądu w `src/ui/` |
+| `duet-workflow` | obaj | start nowego czatu, projektu lub etapu i każde przekazanie pałeczki: role, cykl zadania, hand-off; skrót tego pliku do użycia w innych projektach |
 | `handoff` | Architekt | przekazanie pracy nowej sesji: dokument z datą, wskaźniki zamiast kopii, sugerowane skille; wywołanie tylko ręczne |
 
 Dopasowanie do naszego workflow:
