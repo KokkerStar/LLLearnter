@@ -122,6 +122,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T17 | Scalanie kopii z drugiego urządzenia (import bez zastępowania) | T16 |
 | T18 | Poprawki z review T12–T17 (ostrzeżenie importu, błąd karty dnia, „Usuń” w trakcie edycji, autozapis notatki) | T17 |
 | T19 | Zmiana nazwy aplikacji na „Learnter” (UI, manifest PWA, plik kopii, komunikaty) | T18 |
+| T20 | Przyciski „Dodaj” i „Historia”: ręczna sesja i historia sesji w oknach zamiast stałych sekcji | T18 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -210,3 +211,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-11 | T17: pomijane są sesje z pliku nakładające się na sesje tego samego przedmiotu oraz sesje trwające; podgląd liczby dodanych / połączonych / pominiętych rekordów przed potwierdzeniem | zatwierdzone |
 | 2026-12-11 | T18: cztery nieblokujące uwagi z review T12–T17 w jednym małym zadaniu bez planu (kroki A–D w specyfikacji); `timer.setNote` bez zapisu i zdarzenia przy niezmienionej notatce | zatwierdzone |
 | 2026-12-11 | T19: nazwa „Learnter” w tytule strony, nagłówku, manifeście PWA (`name`, `short_name`), nazwie pliku kopii (`learnter-RRRR-MM-DD.json`) i komunikatach importu; bez zmian: `BACKUP_FORMAT` (`lllearnter-backup`, zgodność starych kopii), nazwa bazy IndexedDB, nazwa paczki, repozytorium, `base` i adres GitHub Pages (zmiana repo/adresu = osobna decyzja) | propozycja |
+| 2026-12-16 | T20: nagłówek z przyciskami „Dodaj” (okno dodawania ręcznej sesji) i „Historia” (okno historii sesji); sekcja historii i formularz znikają z głównego ekranu; funkcje T05b/T05c/T12 bez zmian | propozycja |
+| 2026-12-16 | T20: okna jako natywny `<dialog>` + `showModal()` we wspólnym `ui/common/Dialog.tsx` (Escape, „wstecz”, inert tła i zwrot fokusu natywnie; klik w tło skryptem; scroll lock przez `overscroll-behavior`); bez bibliotek UI | propozycja |
+| 2026-12-16 | T20: zamknięcie okna nie gubi stanu (treść stale zamontowana): szkic dodawania i edycja w historii zostają; „Anuluj” i udany zapis czyszczą formularz dodawania | propozycja |
