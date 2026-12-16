@@ -84,6 +84,14 @@ textarea {
   border-bottom: 1px solid var(--border);
 }
 
+.app-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
 .app-title {
   margin: 0;
   font-size: 1.75rem;
@@ -92,10 +100,99 @@ textarea {
   line-height: 1.2;
 }
 
+.app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-status {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.app-status:not(:empty) {
+  margin-top: 0.5rem;
+}
+
 .app-content {
   display: flex;
   flex-direction: column;
   gap: 2.25rem;
+}
+
+.app-dialog {
+  width: min(40rem, 100% - 1rem);
+  max-width: calc(100% - 1rem);
+  max-height: calc(100dvh - 1rem);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  box-shadow: 0 12px 32px rgba(19, 28, 38, 0.2);
+}
+
+.app-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.app-dialog::backdrop {
+  background-color: rgba(19, 28, 38, 0.5);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.app-dialog-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-dialog-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.app-dialog-body {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.add-session-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.app-dialog .add-session-panel .subject-form {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.app-dialog .sessions-section {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
 }
 
 .timer-section {

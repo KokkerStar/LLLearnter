@@ -50,11 +50,21 @@ async function renderApp(
   };
 }
 
+async function openHistory(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Historia' }));
+  return screen.getByRole('region', { name: 'Historia sesji' });
+}
+
+async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Dodaj sesję' }));
+  return screen.getByRole('dialog', { name: 'Dodaj sesję' });
+}
+
 describe('SessionsPage', () => {
   it('R1: renders empty state when there are no finished sessions', async () => {
-    await renderApp();
+    const { user } = await renderApp();
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     expect(await within(historyRegion).findByText('Brak zakończonych sesji.')).toBeTruthy();
   });
 
@@ -63,23 +73,23 @@ describe('SessionsPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
-    await within(historyRegion).findByText('Brak zakończonych sesji.');
-
-    await user.click(within(historyRegion).getByRole('button', { name: 'Dodaj sesję ręcznie' }));
+    const addDialog = await openAddDialog(user);
 
     const startValue = toDateTimeLocalValue(getClock() - 2 * HOUR);
     const endValue = toDateTimeLocalValue(getClock() - 30 * MIN);
 
-    fireEvent.change(within(historyRegion).getByLabelText('Początek'), {
+    fireEvent.change(within(addDialog).getByLabelText('Początek'), {
       target: { value: startValue },
     });
-    fireEvent.change(within(historyRegion).getByLabelText('Koniec'), {
+    fireEvent.change(within(addDialog).getByLabelText('Koniec'), {
       target: { value: endValue },
     });
-    await user.type(within(historyRegion).getByLabelText('Notatka'), 'Całki');
-    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+    await user.type(within(addDialog).getByLabelText('Notatka'), 'Całki');
+    await user.click(within(addDialog).getByRole('button', { name: 'Zapisz' }));
 
+    expect(screen.queryByRole('dialog', { name: 'Dodaj sesję' })).toBeNull();
+
+    const historyRegion = await openHistory(user);
     expect(await within(historyRegion).findByText('1:30:00')).toBeTruthy();
     expect(within(historyRegion).getByText('ręczna')).toBeTruthy();
     expect(within(historyRegion).getByText('Całki')).toBeTruthy();
@@ -109,36 +119,33 @@ describe('SessionsPage', () => {
       });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
-    await within(historyRegion).findByText('1:00:00');
-
-    await user.click(within(historyRegion).getByRole('button', { name: 'Dodaj sesję ręcznie' }));
+    const addDialog = await openAddDialog(user);
 
     // End before start → rangeInvalid
-    fireEvent.change(within(historyRegion).getByLabelText('Początek'), {
+    fireEvent.change(within(addDialog).getByLabelText('Początek'), {
       target: { value: toDateTimeLocalValue(getClock() - 30 * MIN) },
     });
-    fireEvent.change(within(historyRegion).getByLabelText('Koniec'), {
+    fireEvent.change(within(addDialog).getByLabelText('Koniec'), {
       target: { value: toDateTimeLocalValue(getClock() - HOUR) },
     });
-    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+    await user.click(within(addDialog).getByRole('button', { name: 'Zapisz' }));
 
     expect(
-      await within(historyRegion).findByText('Koniec musi być później niż początek.'),
+      await within(addDialog).findByText('Koniec musi być później niż początek.'),
     ).toBeTruthy();
     expect(await repos.sessions.listAll()).toHaveLength(1);
 
     // Overlapping existing 10:00-11:00 with 10:30-11:30 → overlap
-    fireEvent.change(within(historyRegion).getByLabelText('Początek'), {
+    fireEvent.change(within(addDialog).getByLabelText('Początek'), {
       target: { value: toDateTimeLocalValue(getClock() - 90 * MIN) },
     });
-    fireEvent.change(within(historyRegion).getByLabelText('Koniec'), {
+    fireEvent.change(within(addDialog).getByLabelText('Koniec'), {
       target: { value: toDateTimeLocalValue(getClock() - 30 * MIN) },
     });
-    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+    await user.click(within(addDialog).getByRole('button', { name: 'Zapisz' }));
 
     expect(
-      await within(historyRegion).findByText('Ta sesja nakłada się na inną sesję tego przedmiotu.'),
+      await within(addDialog).findByText('Ta sesja nakłada się na inną sesję tego przedmiotu.'),
     ).toBeTruthy();
     expect(await repos.sessions.listAll()).toHaveLength(1);
   });
@@ -148,34 +155,32 @@ describe('SessionsPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
-    await within(historyRegion).findByText('Brak zakończonych sesji.');
-
-    await user.click(within(historyRegion).getByRole('button', { name: 'Dodaj sesję ręcznie' }));
+    const addDialog = await openAddDialog(user);
 
     const startValue = toDateTimeLocalValue(getClock() - 13 * HOUR);
     const endValue = toDateTimeLocalValue(getClock());
 
-    fireEvent.change(within(historyRegion).getByLabelText('Początek'), {
+    fireEvent.change(within(addDialog).getByLabelText('Początek'), {
       target: { value: startValue },
     });
-    fireEvent.change(within(historyRegion).getByLabelText('Koniec'), {
+    fireEvent.change(within(addDialog).getByLabelText('Koniec'), {
       target: { value: endValue },
     });
 
-    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+    await user.click(within(addDialog).getByRole('button', { name: 'Zapisz' }));
 
     expect(
-      await within(historyRegion).findByText('Sesja trwa ponad 12 h. Potwierdź, aby zapisać.'),
+      await within(addDialog).findByText('Sesja trwa ponad 12 h. Potwierdź, aby zapisać.'),
     ).toBeTruthy();
-    const checkbox = within(historyRegion).getByRole('checkbox', {
+    const checkbox = within(addDialog).getByRole('checkbox', {
       name: 'Potwierdzam sesję dłuższą niż 12 h',
     });
     expect(await repos.sessions.listAll()).toHaveLength(0);
 
     await user.click(checkbox);
-    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+    await user.click(within(addDialog).getByRole('button', { name: 'Zapisz' }));
 
+    const historyRegion = await openHistory(user);
     expect(await within(historyRegion).findByText('13:00:00')).toBeTruthy();
     expect(await repos.sessions.listAll()).toHaveLength(1);
   });
@@ -192,7 +197,7 @@ describe('SessionsPage', () => {
       });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     const editButton = await within(historyRegion).findByRole('button', {
       name: `Edytuj sesję z ${formatDateTime(startedAt)}`,
     });
@@ -221,7 +226,7 @@ describe('SessionsPage', () => {
       });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     const deleteTriggerName = `Usuń sesję z ${formatDateTime(startedAt)}`;
 
     // Cancel keeps session intact
@@ -246,14 +251,13 @@ describe('SessionsPage', () => {
     });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
-    await within(historyRegion).findByText('Brak zakończonych sesji.');
 
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
     advance(45 * MIN);
     await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
 
+    const historyRegion = await openHistory(user);
     expect(await within(historyRegion).findByText('0:45:00')).toBeTruthy();
   });
 
@@ -262,31 +266,28 @@ describe('SessionsPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
-    await within(historyRegion).findByText('Brak zakończonych sesji.');
-
-    await user.click(within(historyRegion).getByRole('button', { name: 'Dodaj sesję ręcznie' }));
-    fireEvent.change(within(historyRegion).getByLabelText('Początek'), {
+    const addDialog = await openAddDialog(user);
+    fireEvent.change(within(addDialog).getByLabelText('Początek'), {
       target: { value: toDateTimeLocalValue(getClock() - HOUR) },
     });
-    fireEvent.change(within(historyRegion).getByLabelText('Koniec'), {
+    fireEvent.change(within(addDialog).getByLabelText('Koniec'), {
       target: { value: toDateTimeLocalValue(getClock()) },
     });
 
     vi.spyOn(repos.sessions, 'save').mockRejectedValueOnce(new Error('db'));
-    await user.click(within(historyRegion).getByRole('button', { name: 'Zapisz' }));
+    await user.click(within(addDialog).getByRole('button', { name: 'Zapisz' }));
 
     expect(
-      await within(historyRegion).findByText('Nie udało się zapisać zmian. Spróbuj ponownie.'),
+      await within(addDialog).findByText('Nie udało się zapisać zmian. Spróbuj ponownie.'),
     ).toBeTruthy();
 
     cleanup();
 
-    await renderApp(async ({ repos: nextRepos }) => {
+    const { user: nextUser } = await renderApp(async ({ repos: nextRepos }) => {
       vi.spyOn(nextRepos.sessions, 'listAll').mockRejectedValue(new Error('db'));
     });
 
-    const failedHistoryRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const failedHistoryRegion = await openHistory(nextUser);
     expect(
       await within(failedHistoryRegion).findByText('Nie udało się wczytać danych. Odśwież stronę.'),
     ).toBeTruthy();
@@ -309,7 +310,7 @@ describe('SessionsPage', () => {
       });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     const editButton = await within(historyRegion).findByRole('button', {
       name: `Edytuj sesję z ${formatDateTime(startedAt)}`,
     });
@@ -365,7 +366,7 @@ describe('SessionsPage', () => {
       });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     const editButton = await within(historyRegion).findByRole('button', {
       name: `Edytuj sesję z ${formatDateTime(secondStart)}`,
     });
@@ -410,7 +411,7 @@ describe('SessionsPage', () => {
       },
     );
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     const editButton = await within(historyRegion).findByRole('button', {
       name: `Edytuj sesję z ${formatDateTime(startedAt)}`,
     });
@@ -444,7 +445,7 @@ describe('SessionsPage', () => {
       });
     });
 
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
+    const historyRegion = await openHistory(user);
     const checkbox = (await within(historyRegion).findByRole('checkbox', {
       name: 'Opanowane: x',
     })) as HTMLInputElement;

@@ -223,7 +223,6 @@ describe('OpenTopics', () => {
     const { user } = await renderApp(seedSubjectsAndTopics);
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
 
     const checkboxX = await within(topicsRegion).findByRole('checkbox', { name: 'x' });
     await user.click(checkboxX);
@@ -234,6 +233,9 @@ describe('OpenTopics', () => {
     await user.click(within(topicsRegion).getByRole('button', { name: 'Cofnij' }));
 
     expect(await within(topicsRegion).findByRole('checkbox', { name: 'x' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Historia' }));
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
     await waitFor(() => {
       const historyCheckbox = within(historyRegion).getByRole('checkbox', {
         name: 'Opanowane: x',
