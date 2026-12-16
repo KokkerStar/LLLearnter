@@ -311,7 +311,6 @@ describe('TimerPanel', () => {
     });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
 
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     const noteField = await within(timerRegion).findByLabelText('Notatka do powtórki');
@@ -323,6 +322,9 @@ describe('TimerPanel', () => {
     await within(timerRegion).findByRole('button', { name: 'Start' });
     const topicsRegion = await within(timerRegion).findByRole('region', { name: 'Do powtórki' });
     expect(await within(topicsRegion).findByRole('checkbox', { name: 'nowe' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Historia' }));
+    const historyRegion = screen.getByRole('region', { name: 'Historia sesji' });
     expect(await within(historyRegion).findByText('nowe')).toBeTruthy();
   });
 

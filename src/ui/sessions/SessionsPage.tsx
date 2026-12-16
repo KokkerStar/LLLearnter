@@ -13,7 +13,6 @@ import { useSubjectList } from '../subjects/useSubjectList.ts';
 import { SessionForm } from './SessionForm.tsx';
 
 const RECENT_LIMIT = 20;
-const HOUR_MS = 60 * 60 * 1000;
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 
@@ -25,7 +24,6 @@ export function SessionsPage() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -78,21 +76,6 @@ export function SessionsPage() {
     }
     const archivedOwner = subjectById.get(sessionSubjectId);
     return archivedOwner ? [archivedOwner, ...activeSubjects] : activeSubjects;
-  }
-
-  async function handleAdd(input: SessionInput, confirmLong: boolean): Promise<SessionErrors> {
-    try {
-      const result = await sessionService.add(input, { confirmLong });
-      if (!result.ok) {
-        return result.errors;
-      }
-      setSaveError(null);
-      setAdding(false);
-      return {};
-    } catch {
-      setSaveError(SAVE_ERROR_MESSAGE);
-      return {};
-    }
   }
 
   async function handleUpdate(
@@ -153,25 +136,9 @@ export function SessionsPage() {
 
   return (
     <section className="sessions-section" aria-labelledby="sessions-heading">
-      <div className="section-header-row">
-        <h2 className="section-heading" id="sessions-heading">
-          Historia sesji
-        </h2>
-        {!adding ? (
-          <button
-            className="btn btn-secondary"
-            type="button"
-            onClick={() => {
-              setAdding(true);
-              setEditingId(null);
-              setConfirmDeleteId(null);
-              setSaveError(null);
-            }}
-          >
-            Dodaj sesję ręcznie
-          </button>
-        ) : null}
-      </div>
+      <h2 className="section-heading" id="sessions-heading">
+        Historia sesji
+      </h2>
 
       {hasLoadError ? (
         <p className="app-alert" role="alert">
@@ -183,20 +150,6 @@ export function SessionsPage() {
         <p className="app-alert" role="alert">
           {saveError}
         </p>
-      ) : null}
-
-      {adding ? (
-        <SessionForm
-          ariaLabel="Dodaj sesję ręcznie"
-          initialValues={{
-            subjectId: activeSubjects[0]?.id ?? '',
-            startedAt: currentNow - HOUR_MS,
-            endedAt: currentNow,
-          }}
-          subjects={activeSubjects}
-          onSubmit={handleAdd}
-          onCancel={() => setAdding(false)}
-        />
       ) : null}
 
       {loaded && !hasLoadError && recentSessions.length === 0 ? (
@@ -264,7 +217,6 @@ export function SessionsPage() {
                               aria-label={`Edytuj sesję z ${startLabel}`}
                               onClick={() => {
                                 setEditingId(item.id);
-                                setAdding(false);
                                 setConfirmDeleteId(null);
                                 setSaveError(null);
                               }}
