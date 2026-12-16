@@ -46,7 +46,7 @@ export function App({ services }: AppProps) {
       <main className="app-shell">
         <header className="app-header">
           <div className="app-header-row">
-            <h1 className="app-title">Study Tracker</h1>
+            <h1 className="app-title">Learnter</h1>
             <div className="app-actions">
               <button
                 className="btn btn-primary"

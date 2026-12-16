@@ -86,7 +86,7 @@ describe('createBackupService', () => {
 
     const exported = await backup.exportData();
 
-    expect(exported.fileName).toBe('lllearnter-2026-06-14.json');
+    expect(exported.fileName).toBe('learnter-2026-06-14.json');
     expect(JSON.parse(exported.json)).toEqual(createBackup(subjects, sessions, clock));
   });
 
@@ -95,7 +95,7 @@ describe('createBackupService', () => {
 
     const exported = await backup.exportData();
 
-    expect(exported.fileName).toBe('lllearnter-2026-06-14.json');
+    expect(exported.fileName).toBe('learnter-2026-06-14.json');
     expect(JSON.parse(exported.json)).toEqual(createBackup([], [], clock));
   });
 

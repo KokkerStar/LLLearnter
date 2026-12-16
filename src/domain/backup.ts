@@ -275,5 +275,5 @@ export function parseBackup(
 }
 
 export function backupFileName(exportedAt: number, timeZone: string): string {
-  return `lllearnter-${toDateKey(exportedAt, timeZone)}.json`;
+  return `learnter-${toDateKey(exportedAt, timeZone)}.json`;
 }

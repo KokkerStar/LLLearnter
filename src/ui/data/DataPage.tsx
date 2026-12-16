@@ -17,8 +17,8 @@ const MERGE_ERROR_MESSAGE = 'Nie udało się scalić danych.';
 const IMPORT_WARNING_TEXT = 'Import zastąpi wszystkie dane na tym urządzeniu.';
 
 const PARSE_ERROR_MESSAGES: Record<BackupError, string> = {
-  notJson: 'To nie jest plik kopii LLLearnter.',
-  notBackup: 'To nie jest plik kopii LLLearnter.',
+  notJson: 'To nie jest plik kopii Learnter.',
+  notBackup: 'To nie jest plik kopii Learnter.',
   unsupportedVersion: 'Plik pochodzi z nowszej wersji aplikacji.',
   invalidData: 'Plik kopii jest uszkodzony.',
 };

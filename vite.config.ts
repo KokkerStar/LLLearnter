@@ -10,8 +10,8 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
-        name: 'LLLearnter',
-        short_name: 'LLLearnter',
+        name: 'Learnter',
+        short_name: 'Learnter',
         description: 'Śledzenie czasu nauki: timer, mapa aktywności i podsumowania.',
         lang: 'pl',
         start_url: './',

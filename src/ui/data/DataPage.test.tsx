@@ -149,13 +149,13 @@ describe('DataPage', () => {
     await user.click(within(region).getByRole('button', { name: 'Eksportuj dane' }));
 
     const status = await within(region).findByRole('status');
-    expect(status.textContent).toBe('Zapisano plik lllearnter-2026-06-14.json.');
+    expect(status.textContent).toBe('Zapisano plik learnter-2026-06-14.json.');
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     const blobArg = createObjectURL.mock.calls[0]?.[0];
     expect(blobArg).toBeInstanceOf(Blob);
     expect((blobArg as Blob).type).toBe('application/json');
-    expect(clicked).toEqual(['lllearnter-2026-06-14.json']);
+    expect(clicked).toEqual(['learnter-2026-06-14.json']);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:test');
   });
 
@@ -166,7 +166,7 @@ describe('DataPage', () => {
 
     await user.upload(input, makeJsonFile('abc'));
     expect((await within(region).findByRole('alert')).textContent).toBe(
-      'To nie jest plik kopii LLLearnter.',
+      'To nie jest plik kopii Learnter.',
     );
 
     const { subjects, sessions } = sampleE1();
