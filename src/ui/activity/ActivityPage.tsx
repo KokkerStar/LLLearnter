@@ -56,6 +56,21 @@ function getColumnKey(column: HeatmapColumn, colIndex: number): string {
   return `col-${colIndex}`;
 }
 
+function getTodayTotalMs(overview: ActivityOverview): number {
+  for (let col = overview.columns.length - 1; col >= 0; col -= 1) {
+    const column = overview.columns[col];
+    if (!column) {
+      continue;
+    }
+    for (const cell of column) {
+      if (cell && cell.date === overview.today) {
+        return cell.totalMs;
+      }
+    }
+  }
+  return 0;
+}
+
 export function ActivityPage() {
   const { activity } = useAppServices();
   const [overview, setOverview] = useState<ActivityOverview | null>(null);
@@ -125,6 +140,7 @@ export function ActivityPage() {
   }, [overview]);
 
   const isEmpty = overview !== null && overview.totalMs === 0 && overview.longestStreak === 0;
+  const todayTotalMs = overview ? getTodayTotalMs(overview) : 0;
   const selectedDate: DateKey | null = overview
     ? selected !== null && selected >= overview.from && selected <= overview.today
       ? selected
@@ -166,8 +182,8 @@ export function ActivityPage() {
   }
 
   return (
-    <section className="activity-section" aria-labelledby="activity-heading">
-      <h2 className="section-heading" id="activity-heading">
+    <section className="activity-section activity-hero" aria-labelledby="activity-heading">
+      <h2 className="section-heading activity-hero-heading" id="activity-heading">
         Aktywność
       </h2>
 
@@ -180,9 +196,13 @@ export function ActivityPage() {
       {overview ? (
         <>
           <dl className="activity-stats">
-            <div className="activity-stat">
+            <div className="activity-stat activity-stat-primary">
               <dt className="activity-stat-label">Obecna seria</dt>
               <dd className="activity-stat-value">{formatDays(overview.currentStreak)}</dd>
+            </div>
+            <div className="activity-stat activity-stat-today">
+              <dt className="activity-stat-label">Dziś</dt>
+              <dd className="activity-stat-value">{formatDuration(todayTotalMs)}</dd>
             </div>
             <div className="activity-stat">
               <dt className="activity-stat-label">Najdłuższa seria</dt>

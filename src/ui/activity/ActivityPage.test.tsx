@@ -271,4 +271,48 @@ describe('ActivityPage', () => {
     expect(within(sessionsList).getByText('12:00–12:30')).toBeTruthy();
     expect(within(sessionsList).getByText('Fizyka')).toBeTruthy();
   });
+
+  it('T21-H1: shows today duration and current streak in Activity stats', async () => {
+    await renderApp(async ({ repos, getClock }) => {
+      const todayStart = getClock() - 2 * HOUR;
+      await repos.sessions.save({
+        id: 's-today',
+        subjectId: 'sub-1',
+        startedAt: todayStart,
+        endedAt: todayStart + 45 * MIN,
+        pausedMs: 0,
+        source: 'manual',
+      });
+      const yesterdayStart = getClock() - DAY - 2 * HOUR;
+      await repos.sessions.save({
+        id: 's-yesterday',
+        subjectId: 'sub-1',
+        startedAt: yesterdayStart,
+        endedAt: yesterdayStart + 30 * MIN,
+        pausedMs: 0,
+        source: 'manual',
+      });
+    });
+
+    const region = screen.getByRole('region', { name: 'Aktywność' });
+    await within(region).findByRole('cell', { name: '14.06.2026: 45 min' });
+
+    expect(
+      within(region).getByText('Dziś', { selector: 'dt' }).nextElementSibling?.textContent,
+    ).toBe('45 min');
+    expect(
+      within(region).getByText('Obecna seria', { selector: 'dt' }).nextElementSibling?.textContent,
+    ).toBe('2 dni');
+  });
+
+  it('T21-H2: shows 0 min for Dziś when there are no sessions', async () => {
+    await renderApp();
+
+    const region = screen.getByRole('region', { name: 'Aktywność' });
+    await within(region).findByRole('cell', { name: '14.06.2026: 0 min' });
+
+    expect(
+      within(region).getByText('Dziś', { selector: 'dt' }).nextElementSibling?.textContent,
+    ).toBe('0 min');
+  });
 });
