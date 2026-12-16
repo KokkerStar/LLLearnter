@@ -183,8 +183,8 @@ describe('backup domain', () => {
   it('K7: formats backupFileName using the local date in given timeZone', () => {
     const instant = Date.UTC(2026, 5, 14, 22, 30);
 
-    expect(backupFileName(instant, 'Europe/Warsaw')).toBe('lllearnter-2026-06-15.json');
-    expect(backupFileName(instant, 'America/Los_Angeles')).toBe('lllearnter-2026-06-14.json');
+    expect(backupFileName(instant, 'Europe/Warsaw')).toBe('learnter-2026-06-15.json');
+    expect(backupFileName(instant, 'America/Los_Angeles')).toBe('learnter-2026-06-14.json');
   });
 
   it('J1: preserves noteDoneAt when present with note and omits key when absent', () => {
@@ -324,5 +324,18 @@ describe('backup domain', () => {
     mutate(candidate);
 
     expect(parseBackup(JSON.stringify(candidate))).toEqual({ ok: false, error: 'invalidData' });
+  });
+
+  it('T19-1: parses legacy lllearnter-2026-06-14.json backup with format lllearnter-backup', async () => {
+    const { subjects, sessions } = sampleData();
+    const backup = createBackup(subjects, sessions, CLOCK);
+    expect(backup.format).toBe('lllearnter-backup');
+
+    const file = new File([JSON.stringify(backup)], 'lllearnter-2026-06-14.json', {
+      type: 'application/json',
+    });
+    const parsed = parseBackup(await file.text());
+
+    expect(parsed).toEqual({ ok: true, backup });
   });
 });
