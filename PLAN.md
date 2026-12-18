@@ -126,6 +126,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T21 | Heatmapa jako karta główna, pasek „Start” z pigułkami przedmiotów, „Przedmioty” i „Dane” w oknie „Ustawienia” | T19, T20 |
 | T22 | Motyw ciemny i jasny oraz wybór koloru akcentu | T21 |
 | T23 | Lista przedmiotów na ekranie głównym i widok przedmiotu (timer, zagadnienia, czas przedmiotu) | T21 |
+| T24 | „Start sesji” z wyborem przedmiotu w oknie zamiast listy na ekranie głównym; wykres słupkowy celów tygodniowych z linią 100% i historią w oknie | T23 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -225,3 +226,5 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-18 | T23: jedna trwająca sesja jak dotąd; widok innego przedmiotu pokazuje ją z linkiem zamiast „Start”; pasek trwającej sesji na pozostałych widokach (bez sterowania) | zatwierdzone |
 | 2026-12-18 | T23: bez zmian modelu, bazy, kopii i `src/app/`; czas przedmiotu z istniejących `bySubjectMs` (podsumowanie, tydzień) | zatwierdzone |
 | 2026-12-18 | T23: region listy na ekranie głównym nazywa się „Twoje przedmioty” (różny od „Przedmioty” w „Ustawieniach”); zgłoszone przez Budowniczego (kolizja w `SubjectsPage.test.tsx` U2–U4) | zatwierdzone (merge PR ze zmianą) |
+| 2026-12-18 | T24: ekran główny bez listy przedmiotów; karta „Sesja” z przyciskiem „Start sesji” (okno z radiami, domyślnie przedmiot ostatniej sesji; „Start” albo „Otwórz przedmiot”) albo z trwającą sesją i „Wróć do sesji” | propozycja |
+| 2026-12-18 | T24: „Cele tygodniowe” jako jeden wykres słupkowy HTML/CSS (bez biblioteki) z przerywaną linią 100%, procentem nad słupkiem, słupkiem jako linkiem do widoku przedmiotu i zdaniem „Zrealizowano X z Y celów (Z%)”; skala w czystej `goalChart` w domenie; historia T16 w oknie „Historia celów” | propozycja |
