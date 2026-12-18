@@ -93,3 +93,34 @@ export function goalHistory(subjects: Subject[], weeks: PastWeek[]): GoalHistory
     };
   });
 }
+
+const GOAL_CHART_MAX_SCALE = 1.5;
+
+export type GoalChart = {
+  scaleMax: number;
+  bars: Array<{ subjectId: string; ratio: number; height: number }>;
+  goalLine: number;
+  met: number;
+  total: number;
+  percent: number;
+};
+
+export function goalChart(progress: GoalProgress[]): GoalChart {
+  const scaleMax = Math.min(GOAL_CHART_MAX_SCALE, Math.max(1, ...progress.map((p) => p.ratio)));
+  const bars = progress.map((item) => ({
+    subjectId: item.subjectId,
+    ratio: item.ratio,
+    height: Math.min(item.ratio, scaleMax) / scaleMax,
+  }));
+  const met = progress.filter((item) => item.ratio >= 1).length;
+  const total = bars.length;
+
+  return {
+    scaleMax,
+    bars,
+    goalLine: 1 / scaleMax,
+    met,
+    total,
+    percent: total === 0 ? 0 : Math.round((met / total) * 100),
+  };
+}

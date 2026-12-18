@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { goalHistory, goalProgress, weekRange, type PastWeek } from './goals.ts';
+import {
+  goalChart,
+  goalHistory,
+  goalProgress,
+  weekRange,
+  type GoalProgress,
+  type PastWeek,
+} from './goals.ts';
 import { addDays, startOfDay } from './time.ts';
 import type { DateKey, Subject } from './types.ts';
 
@@ -167,5 +174,55 @@ describe('goalHistory', () => {
     expect(result[0]?.weeks).toEqual([
       { from: '2026-06-01', to: '2026-06-07', doneMs: 0, met: false },
     ]);
+  });
+});
+
+function makeProgress(subjectId: string, ratio: number): GoalProgress {
+  const goalMs = 60 * MIN;
+  return { subjectId, goalMs, doneMs: ratio * goalMs, ratio };
+}
+
+describe('goalChart', () => {
+  it('T24-G1: returns neutral chart for empty progress', () => {
+    expect(goalChart([])).toEqual({
+      scaleMax: 1,
+      bars: [],
+      goalLine: 1,
+      met: 0,
+      total: 0,
+      percent: 0,
+    });
+  });
+
+  it('T24-G2: keeps scale at 1 when no ratio exceeds goal', () => {
+    const chart = goalChart([makeProgress('a', 0.5), makeProgress('b', 1)]);
+
+    expect(chart.scaleMax).toBe(1);
+    expect(chart.bars).toEqual([
+      { subjectId: 'a', ratio: 0.5, height: 0.5 },
+      { subjectId: 'b', ratio: 1, height: 1 },
+    ]);
+    expect(chart.goalLine).toBe(1);
+    expect(chart.met).toBe(1);
+    expect(chart.total).toBe(2);
+    expect(chart.percent).toBe(50);
+  });
+
+  it('T24-G3: scales axis to the highest ratio below the cap', () => {
+    const chart = goalChart([makeProgress('a', 1.2), makeProgress('b', 0.3)]);
+
+    expect(chart.scaleMax).toBe(1.2);
+    expect(chart.bars[0]?.height).toBe(1);
+    expect(chart.bars[1]?.height).toBeCloseTo(0.25);
+    expect(chart.goalLine).toBeCloseTo(0.833, 3);
+  });
+
+  it('T24-G4: caps axis at 1.5 and clips taller bars', () => {
+    const chart = goalChart([makeProgress('a', 3), makeProgress('b', 0)]);
+
+    expect(chart.scaleMax).toBe(1.5);
+    expect(chart.bars.map((bar) => bar.height)).toEqual([1, 0]);
+    expect(chart.met).toBe(1);
+    expect(chart.percent).toBe(50);
   });
 });
