@@ -224,3 +224,4 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-18 | T23: ekran główny z listą przedmiotów; widok przedmiotu (timer tylko dla niego, „Do powtórki”, jego czas) pod `#/przedmiot/<id>`; nawigacja przez hash bez biblioteki routera; pigułki z T21 usunięte | zatwierdzone |
 | 2026-12-18 | T23: jedna trwająca sesja jak dotąd; widok innego przedmiotu pokazuje ją z linkiem zamiast „Start”; pasek trwającej sesji na pozostałych widokach (bez sterowania) | zatwierdzone |
 | 2026-12-18 | T23: bez zmian modelu, bazy, kopii i `src/app/`; czas przedmiotu z istniejących `bySubjectMs` (podsumowanie, tydzień) | zatwierdzone |
+| 2026-12-18 | T23: region listy na ekranie głównym nazywa się „Twoje przedmioty” (różny od „Przedmioty” w „Ustawieniach”); zgłoszone przez Budowniczego (kolizja w `SubjectsPage.test.tsx` U2–U4) | zatwierdzone (merge PR ze zmianą) |
