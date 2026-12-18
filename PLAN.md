@@ -125,6 +125,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T20 | Przyciski „Dodaj” i „Historia”: ręczna sesja i historia sesji w oknach zamiast stałych sekcji | T18 |
 | T21 | Heatmapa jako karta główna, pasek „Start” z pigułkami przedmiotów, „Przedmioty” i „Dane” w oknie „Ustawienia” | T19, T20 |
 | T22 | Motyw ciemny i jasny oraz wybór koloru akcentu | T21 |
+| T23 | Lista przedmiotów na ekranie głównym i widok przedmiotu (timer, zagadnienia, czas przedmiotu) | T21 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -220,3 +221,6 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-16 | T21: główny ekran od góry: karta „Aktywność” (seria, dziś, heatmapa), pasek „Start”, potem cele i podsumowanie; „Przedmioty” i „Dane” w oknie „Ustawienia” (ikona w nagłówku, `Dialog` z T20); motyw niebieski | zatwierdzone (Dawid, 2026-12-16) |
 | 2026-12-16 | T21: wybór przedmiotu w timerze jako pigułki (natywne radia w `fieldset`) zamiast `<select>`; „Dziś” w karcie aktywności z komórki dzisiejszego dnia heatmapy (bez zmian w `src/app/` i domenie); od 1024 px szerokość 64rem i heatmapa bez przewijania | zatwierdzone (Dawid, 2026-12-16) |
 | 2026-12-16 | T22 (po T21): motyw ciemny i jasny (domyślnie wg systemu, z wyborem ręcznym) i wybór koloru akcentu z małej puli sprawdzonej pod kątem kontrastu; ustawienie zapisane w przeglądarce poza danymi nauki (bez zmian modelu i `Backup`) | propozycja |
+| 2026-12-18 | T23: ekran główny z listą przedmiotów; widok przedmiotu (timer tylko dla niego, „Do powtórki”, jego czas) pod `#/przedmiot/<id>`; nawigacja przez hash bez biblioteki routera; pigułki z T21 usunięte | propozycja |
+| 2026-12-18 | T23: jedna trwająca sesja jak dotąd; widok innego przedmiotu pokazuje ją z linkiem zamiast „Start”; pasek trwającej sesji na pozostałych widokach (bez sterowania) | propozycja |
+| 2026-12-18 | T23: bez zmian modelu, bazy, kopii i `src/app/`; czas przedmiotu z istniejących `bySubjectMs` (podsumowanie, tydzień) | propozycja |
