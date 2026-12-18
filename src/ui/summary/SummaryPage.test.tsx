@@ -10,7 +10,10 @@ const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
 
 async function renderApp(
   seed?: (ctx: {
@@ -201,19 +204,28 @@ describe('SummaryPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     const summaryRegion = screen.getByRole('region', { name: 'Podsumowanie' });
     await within(summaryRegion).findByText('Brak nauki w tym okresie.');
 
+    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
     advance(45 * MIN);
     await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+    await within(timerRegion).findByRole('button', { name: 'Start' });
 
-    const list = await within(summaryRegion).findByRole('list', { name: 'Podział na przedmioty' });
+    await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
+    const returnedSummary = await screen.findByRole('region', { name: 'Podsumowanie' });
+
+    const list = await within(returnedSummary).findByRole('list', {
+      name: 'Podział na przedmioty',
+    });
     expect(within(list).getByText('45 min')).toBeTruthy();
     expect(
-      within(summaryRegion).getByText('Dziś', { selector: 'dt' }).nextElementSibling?.textContent,
+      within(returnedSummary).getByText('Dziś', { selector: 'dt' }).nextElementSibling?.textContent,
     ).toBe('45 min');
   });
 

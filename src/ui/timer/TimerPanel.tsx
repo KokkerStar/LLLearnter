@@ -20,6 +20,7 @@ import {
 } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
 import { formatClock } from '../format.ts';
+import { routeHref } from '../navigation.ts';
 import { useSubjectList } from '../subjects/useSubjectList.ts';
 import { OpenTopics } from '../topics/OpenTopics.tsx';
 import { LongSessionConfirm } from './LongSessionConfirm.tsx';
@@ -27,6 +28,7 @@ import { LongSessionConfirm } from './LongSessionConfirm.tsx';
 const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 const NOTE_TOO_LONG_MESSAGE = 'Notatka może mieć najwyżej 200 znaków.';
+const UNKNOWN_SUBJECT_LABEL = 'Nieznany przedmiot';
 const NOTE_AUTOSAVE_MS = 400;
 
 type SessionNoteHandle = {
@@ -173,18 +175,16 @@ function isStaleStateError(error: TimerError): boolean {
 }
 
 type TimerPanelProps = {
-  onAddSubject?: () => void;
+  subjectId: string;
 };
 
-export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element {
+export function TimerPanel({ subjectId }: TimerPanelProps): React.JSX.Element {
   const { timer, now } = useAppServices();
-  const { subjects, loaded: subjectsLoaded, error: subjectsLoadError } = useSubjectList();
-  const subjectGroupName = useId();
+  const { subjects, error: subjectsLoadError } = useSubjectList();
 
   const [session, setSession] = useState<StudySession | undefined>(undefined);
   const [sessionLoaded, setSessionLoaded] = useState(false);
   const [sessionLoadError, setSessionLoadError] = useState(false);
-  const [selectedSubjectId, setSelectedSubjectId] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -233,20 +233,15 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
     };
   }, [state]);
 
-  const activeSubjects: Subject[] = [];
   let sessionSubject: Subject | undefined;
-  for (const item of subjects) {
-    if (item.archivedAt === undefined) {
-      activeSubjects.push(item);
-    }
-    if (session && item.id === session.subjectId) {
-      sessionSubject = item;
+  if (session) {
+    for (const item of subjects) {
+      if (item.id === session.subjectId) {
+        sessionSubject = item;
+        break;
+      }
     }
   }
-
-  const effectiveSelectedId = activeSubjects.some((item) => item.id === selectedSubjectId)
-    ? selectedSubjectId
-    : (activeSubjects[0]?.id ?? '');
 
   async function syncActiveFromService() {
     const latest = await timer.getActive();
@@ -272,11 +267,8 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
   }
 
   function handleStart() {
-    if (!effectiveSelectedId) {
-      return;
-    }
     void runAction(async () => {
-      const result = await timer.start(effectiveSelectedId);
+      const result = await timer.start(subjectId);
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
@@ -329,7 +321,6 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
-        setSelectedSubjectId(result.session.subjectId);
         setSession(undefined);
       } else if (result.error === 'longSessionNeedsConfirm') {
         setSaveError(null);
@@ -355,7 +346,6 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
       if (result.ok) {
         setSaveError(null);
         setConfirming(false);
-        setSelectedSubjectId(result.session.subjectId);
         setSession(undefined);
         return undefined;
       }
@@ -376,6 +366,8 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
   const loadError = sessionLoadError || subjectsLoadError;
   const currentNow = now();
   const displayClock = session ? formatClock(effectiveMs(session, currentNow)) : '0:00:00';
+  const isCurrentSubjectSession = session !== undefined && session.subjectId === subjectId;
+  const otherSubjectName = sessionSubject?.name ?? UNKNOWN_SUBJECT_LABEL;
 
   return (
     <section className="timer-section" aria-labelledby="timer-heading">
@@ -396,63 +388,22 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
       ) : null}
 
       {sessionLoaded && !loadError && state === 'idle' ? (
-        subjectsLoaded && activeSubjects.length === 0 ? (
-          <div className="empty-state timer-empty">
-            <p className="timer-empty-text">Dodaj przedmiot, aby rozpocząć sesję.</p>
-            {onAddSubject ? (
-              <button className="btn btn-primary" type="button" onClick={onAddSubject}>
-                Dodaj przedmiot
-              </button>
-            ) : null}
+        <div className="timer-card timer-idle">
+          <div className="timer-idle-controls">
+            <button
+              className="btn btn-primary timer-start-btn"
+              type="button"
+              disabled={busy}
+              onClick={handleStart}
+            >
+              Start
+            </button>
           </div>
-        ) : activeSubjects.length > 0 ? (
-          <div className="timer-card timer-idle">
-            <div className="timer-idle-controls">
-              <fieldset className="subject-picker">
-                <legend className="subject-picker-legend">Przedmiot</legend>
-                <div className="subject-chips">
-                  {activeSubjects.map((subject) => {
-                    const checked = subject.id === effectiveSelectedId;
-                    return (
-                      <label
-                        key={subject.id}
-                        className={checked ? 'subject-chip subject-chip-selected' : 'subject-chip'}
-                      >
-                        <input
-                          className="visually-hidden"
-                          type="radio"
-                          name={subjectGroupName}
-                          value={subject.id}
-                          checked={checked}
-                          disabled={busy}
-                          onChange={() => setSelectedSubjectId(subject.id)}
-                        />
-                        <span
-                          className="subject-color-dot"
-                          aria-hidden="true"
-                          style={{ backgroundColor: subject.color }}
-                        />
-                        <span className="subject-chip-name">{subject.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-              <button
-                className="btn btn-primary timer-start-btn"
-                type="button"
-                disabled={busy || !effectiveSelectedId}
-                onClick={handleStart}
-              >
-                Start
-              </button>
-            </div>
-            {effectiveSelectedId ? <OpenTopics subjectId={effectiveSelectedId} /> : null}
-          </div>
-        ) : null
+          <OpenTopics subjectId={subjectId} />
+        </div>
       ) : null}
 
-      {session && state !== 'idle' ? (
+      {session && state !== 'idle' && isCurrentSubjectSession ? (
         <div className={state === 'paused' ? 'timer-card timer-paused' : 'timer-card timer-active'}>
           <div className="timer-header">
             <div className="subject-identity">
@@ -513,7 +464,22 @@ export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element
             initialNote={session.note}
             timer={timer}
           />
-          <OpenTopics subjectId={session.subjectId} />
+          <OpenTopics subjectId={subjectId} />
+        </div>
+      ) : null}
+
+      {session && state !== 'idle' && !isCurrentSubjectSession ? (
+        <div className="timer-card timer-other">
+          <div className="timer-other-banner">
+            <p className="timer-other-text">{`Trwa sesja: ${otherSubjectName} (${displayClock}).`}</p>
+            <a
+              className="btn btn-secondary timer-other-link"
+              href={routeHref({ view: 'subject', subjectId: session.subjectId })}
+            >
+              {`Przejdź do ${otherSubjectName}`}
+            </a>
+          </div>
+          <OpenTopics subjectId={subjectId} />
         </div>
       ) : null}
     </section>

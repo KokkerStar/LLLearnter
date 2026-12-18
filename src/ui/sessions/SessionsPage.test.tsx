@@ -11,7 +11,10 @@ const SEC = 1000;
 const MIN = 60 * SEC;
 const HOUR = 60 * MIN;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
 
 async function renderApp(
   seed?: (ctx: {
@@ -58,6 +61,11 @@ async function openHistory(user: ReturnType<typeof userEvent.setup>) {
 async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Dodaj sesję' }));
   return screen.getByRole('dialog', { name: 'Dodaj sesję' });
+}
+
+async function openSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }));
+  await screen.findByRole('heading', { level: 2, name });
 }
 
 describe('SessionsPage', () => {
@@ -250,6 +258,7 @@ describe('SessionsPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
+    await openSubject(user, 'Matematyka');
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
 
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
@@ -445,6 +454,7 @@ describe('SessionsPage', () => {
       });
     });
 
+    await openSubject(user, 'Matematyka');
     const historyRegion = await openHistory(user);
     const checkbox = (await within(historyRegion).findByRole('checkbox', {
       name: 'Opanowane: x',

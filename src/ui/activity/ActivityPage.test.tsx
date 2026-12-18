@@ -13,6 +13,7 @@ const DAY = 24 * HOUR;
 afterEach(() => {
   vi.useRealTimers();
   cleanup();
+  window.location.hash = '';
 });
 
 async function renderApp(
@@ -120,16 +121,23 @@ describe('ActivityPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
     await within(activityRegion).findByRole('cell', { name: '14.06.2026: 0 min' });
 
+    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
     advance(45 * MIN);
     await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+    await within(timerRegion).findByRole('button', { name: 'Start' });
 
-    const todayCell = await within(activityRegion).findByRole('cell', {
+    await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
+    const returnedActivity = await screen.findByRole('region', { name: 'Aktywność' });
+
+    const todayCell = await within(returnedActivity).findByRole('cell', {
       name: '14.06.2026: 45 min',
     });
     expect(todayCell.getAttribute('data-level')).toBe('2');
@@ -221,14 +229,18 @@ describe('ActivityPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#2563eb' });
     });
 
+    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
+    const activityRegion = await screen.findByRole('region', { name: 'Aktywność' });
     await within(activityRegion).findByRole('region', {
       name: 'niedziela, 14.06.2026 (dziś)',
     });
-
-    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
-    await within(timerRegion).findByRole('button', { name: 'Stop' });
 
     advance(5 * MIN);
     await act(async () => {
@@ -241,9 +253,19 @@ describe('ActivityPage', () => {
     expect(await within(card).findByText('Łącznie: 5 min')).toBeTruthy();
     expect(await within(card).findByText('14:00–trwa')).toBeTruthy();
 
-    await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('link', { name: 'Otwórz' }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    const returnedTimer = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(returnedTimer).findByRole('button', { name: 'Stop' }));
+    await within(returnedTimer).findByRole('button', { name: 'Start' });
 
-    expect(await within(card).findByText('14:00–14:05')).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
+    const returnedActivity = await screen.findByRole('region', { name: 'Aktywność' });
+    const returnedCard = await within(returnedActivity).findByRole('region', {
+      name: 'niedziela, 14.06.2026 (dziś)',
+    });
+
+    expect(await within(returnedCard).findByText('14:00–14:05')).toBeTruthy();
   });
 
   it('T15-U6: updates selected past day card live when a new session is added for that day', async () => {

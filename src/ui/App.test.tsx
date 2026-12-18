@@ -12,6 +12,7 @@ const HOUR = 60 * MIN;
 
 afterEach(() => {
   cleanup();
+  window.location.hash = '';
   vi.useRealTimers();
 });
 
@@ -187,6 +188,9 @@ describe('App dialogs', () => {
     const { advance, user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+
+    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));

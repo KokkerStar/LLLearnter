@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppServices } from '../app/index.ts';
+import type { StudySession } from '../domain/index.ts';
 import { ActivityPage } from './activity/ActivityPage.tsx';
-import { AppServicesContext } from './appServices.ts';
+import { AppServicesContext, useAppServices } from './appServices.ts';
 import { Dialog } from './common/Dialog.tsx';
 import { DataPage } from './data/DataPage.tsx';
 import { WeeklyGoalsPage } from './goals/WeeklyGoalsPage.tsx';
+import { SubjectList } from './home/SubjectList.tsx';
+import { replaceRoute, useRoute } from './navigation.ts';
 import { AddSessionPanel } from './sessions/AddSessionPanel.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
+import { SubjectView } from './subject/SubjectView.tsx';
 import { SubjectsPage } from './subjects/SubjectsPage.tsx';
+import { useSubjectList } from './subjects/useSubjectList.ts';
 import { SummaryPage } from './summary/SummaryPage.tsx';
-import { TimerPanel } from './timer/TimerPanel.tsx';
+import { ActiveSessionBar } from './timer/ActiveSessionBar.tsx';
 
 type AppProps = {
   services: AppServices;
@@ -35,10 +40,74 @@ const SETTINGS_ICON = (
   </svg>
 );
 
-export function App({ services }: AppProps) {
+function AppShell() {
+  const { timer, sessions } = useAppServices();
+  const route = useRoute();
+  const { subjects, loaded: subjectsLoaded } = useSubjectList();
+
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const [addMounted, setAddMounted] = useState(false);
   const [status, setStatus] = useState('');
+  const [activeSession, setActiveSession] = useState<StudySession | undefined>(undefined);
+  const [activeLoaded, setActiveLoaded] = useState(false);
+
+  const homeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const prevViewRef = useRef(route.view);
+
+  useEffect(() => {
+    let cancelled = false;
+    let requestSeq = 0;
+
+    function loadActive() {
+      const seq = ++requestSeq;
+      void timer
+        .getActive()
+        .then((active) => {
+          if (!cancelled && seq === requestSeq) {
+            setActiveSession(active);
+            setActiveLoaded(true);
+          }
+        })
+        .catch(() => {
+          if (!cancelled && seq === requestSeq) {
+            setActiveLoaded(true);
+          }
+        });
+    }
+
+    loadActive();
+    const unsubscribe = sessions.subscribe(loadActive);
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [timer, sessions]);
+
+  const routeSubject =
+    route.view === 'subject' ? subjects.find((item) => item.id === route.subjectId) : undefined;
+  const hasActiveSessionForRoute =
+    route.view === 'subject' && activeSession?.subjectId === route.subjectId;
+  const isValidSubjectRoute =
+    route.view === 'subject' &&
+    routeSubject !== undefined &&
+    (routeSubject.archivedAt === undefined || hasActiveSessionForRoute);
+
+  useEffect(() => {
+    if (route.view === 'subject' && subjectsLoaded && activeLoaded && !isValidSubjectRoute) {
+      replaceRoute({ view: 'home' });
+    }
+  }, [route.view, subjectsLoaded, activeLoaded, isValidSubjectRoute]);
+
+  useEffect(() => {
+    if (prevViewRef.current !== 'home' && route.view === 'home') {
+      window.scrollTo(0, 0);
+      if (openPanel === null) {
+        homeHeadingRef.current?.focus();
+      }
+    }
+    prevViewRef.current = route.view;
+  }, [route.view, openPanel]);
 
   function close() {
     setOpenPanel(null);
@@ -63,79 +132,106 @@ export function App({ services }: AppProps) {
     setOpenPanel(null);
   }
 
+  const defaultSubjectId =
+    route.view === 'subject' && routeSubject !== undefined && routeSubject.archivedAt === undefined
+      ? route.subjectId
+      : undefined;
+
   return (
-    <AppServicesContext value={services}>
-      <main className="app-shell">
-        <header className="app-header">
-          <div className="app-header-row">
-            <h1 className="app-title">Learnter</h1>
-            <div className="app-actions">
-              <button
-                className="btn btn-primary"
-                type="button"
-                aria-label="Dodaj sesję"
-                aria-haspopup="dialog"
-                onClick={openAdd}
-              >
-                Dodaj
-              </button>
-              <button
-                className="btn btn-secondary"
-                type="button"
-                aria-haspopup="dialog"
-                onClick={openHistory}
-              >
-                Historia
-              </button>
-              <button
-                className="btn btn-secondary app-icon-btn"
-                type="button"
-                aria-label="Ustawienia"
-                aria-haspopup="dialog"
-                onClick={openSettings}
-              >
-                {SETTINGS_ICON}
-              </button>
-            </div>
-          </div>
-          <p className="app-status" role="status">
-            {status}
-          </p>
-        </header>
-        <div className="app-content">
-          <ActivityPage />
-          <TimerPanel onAddSubject={openSettings} />
-          <div className="app-secondary">
-            <WeeklyGoalsPage />
-            <SummaryPage />
+    <main className="app-shell">
+      <header className="app-header">
+        <div className="app-header-row">
+          <h1 ref={homeHeadingRef} className="app-title" tabIndex={-1}>
+            Learnter
+          </h1>
+          <div className="app-actions">
+            <button
+              className="btn btn-primary"
+              type="button"
+              aria-label="Dodaj sesję"
+              aria-haspopup="dialog"
+              onClick={openAdd}
+            >
+              Dodaj
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={openHistory}
+            >
+              Historia
+            </button>
+            <button
+              className="btn btn-secondary app-icon-btn"
+              type="button"
+              aria-label="Ustawienia"
+              aria-haspopup="dialog"
+              onClick={openSettings}
+            >
+              {SETTINGS_ICON}
+            </button>
           </div>
         </div>
-        <Dialog
-          open={openPanel === 'add'}
-          labelledBy="add-session-heading"
-          initialFocus="select"
-          onClose={close}
-        >
-          {addMounted ? <AddSessionPanel onAdded={handleAdded} onCancel={close} /> : null}
-        </Dialog>
-        <Dialog open={openPanel === 'history'} labelledBy="sessions-heading" onClose={close}>
-          <SessionsPage />
-        </Dialog>
-        <Dialog
-          open={openPanel === 'settings'}
-          labelledBy="settings-heading"
-          initialFocus="input"
-          onClose={close}
-        >
-          <div className="settings-panel">
-            <h2 id="settings-heading" className="section-heading">
-              Ustawienia
-            </h2>
-            <SubjectsPage />
-            <DataPage />
-          </div>
-        </Dialog>
-      </main>
+        <p className="app-status" role="status">
+          {status}
+        </p>
+      </header>
+      <ActiveSessionBar hideForSubjectId={route.view === 'subject' ? route.subjectId : undefined} />
+      <div className="app-content">
+        {route.view === 'home' ? (
+          <>
+            <ActivityPage />
+            <SubjectList onAddSubject={openSettings} />
+            <div className="app-secondary">
+              <WeeklyGoalsPage />
+              <SummaryPage />
+            </div>
+          </>
+        ) : isValidSubjectRoute ? (
+          <SubjectView subjectId={route.subjectId} />
+        ) : null}
+      </div>
+      <Dialog
+        open={openPanel === 'add'}
+        labelledBy="add-session-heading"
+        initialFocus="select"
+        onClose={close}
+      >
+        {addMounted ? (
+          <AddSessionPanel
+            open={openPanel === 'add'}
+            defaultSubjectId={defaultSubjectId}
+            onAdded={handleAdded}
+            onCancel={close}
+          />
+        ) : null}
+      </Dialog>
+      <Dialog open={openPanel === 'history'} labelledBy="sessions-heading" onClose={close}>
+        <SessionsPage />
+      </Dialog>
+      <Dialog
+        open={openPanel === 'settings'}
+        labelledBy="settings-heading"
+        initialFocus="input"
+        onClose={close}
+      >
+        <div className="settings-panel">
+          <h2 id="settings-heading" className="section-heading">
+            Ustawienia
+          </h2>
+          <SubjectsPage />
+          <DataPage />
+        </div>
+      </Dialog>
+    </main>
+  );
+}
+
+export function App({ services }: AppProps) {
+  return (
+    <AppServicesContext value={services}>
+      <AppShell />
     </AppServicesContext>
   );
 }
