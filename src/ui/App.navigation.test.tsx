@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAppServices, type AppServices } from '../app/index.ts';
@@ -100,6 +100,32 @@ describe('App navigation and subject view', () => {
     expect(document.activeElement).toBe(addSubjectButton);
   });
 
+  it('T23-L3: focuses first subject link after adding a subject from empty state and closing Ustawienia', async () => {
+    const { user } = await renderApp();
+
+    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
+    const addSubjectButton = await within(subjectsRegion).findByRole('button', {
+      name: 'Dodaj przedmiot',
+    });
+    await user.click(addSubjectButton);
+
+    const settingsDialog = screen.getByRole('dialog', {
+      name: 'Ustawienia',
+    }) as HTMLDialogElement;
+    await user.type(within(settingsDialog).getByLabelText('Nazwa'), 'Fizyka');
+    await user.click(within(settingsDialog).getByRole('button', { name: 'Dodaj' }));
+
+    await within(subjectsRegion).findByText('Fizyka');
+
+    act(() => {
+      settingsDialog.close();
+    });
+
+    expect(screen.queryByRole('dialog', { name: 'Ustawienia' })).toBeNull();
+    const physicsLink = within(subjectsRegion).getByRole('link', { name: /^Fizyka/ });
+    expect(document.activeElement).toBe(physicsLink);
+  });
+
   it('T23-V1: opens subject view on link click, focuses subject heading, and renders Start and back link', async () => {
     const { user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
@@ -109,7 +135,7 @@ describe('App navigation and subject view', () => {
     await user.click(await within(subjectsRegion).findByRole('link', { name: /^Matematyka/ }));
 
     const heading = await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();

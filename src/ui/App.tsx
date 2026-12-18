@@ -51,8 +51,11 @@ function AppShell() {
   const [activeSession, setActiveSession] = useState<StudySession | undefined>(undefined);
   const [activeLoaded, setActiveLoaded] = useState(false);
 
+  const mainRef = useRef<HTMLElement>(null);
   const homeHeadingRef = useRef<HTMLHeadingElement>(null);
   const prevViewRef = useRef(route.view);
+  const prevOpenPanelRef = useRef<OpenPanel>(null);
+  const settingsOpenerRef = useRef<Element | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,6 +112,29 @@ function AppShell() {
     prevViewRef.current = route.view;
   }, [route.view, openPanel]);
 
+  useEffect(() => {
+    const wasSettings = prevOpenPanelRef.current === 'settings';
+    prevOpenPanelRef.current = openPanel;
+
+    if (!wasSettings || openPanel !== null) {
+      return;
+    }
+
+    const opener = settingsOpenerRef.current;
+    settingsOpenerRef.current = null;
+
+    if (opener && !opener.isConnected) {
+      const firstSubjectLink = mainRef.current?.querySelector<HTMLAnchorElement>(
+        'section[aria-labelledby="home-subjects-heading"] a',
+      );
+      if (firstSubjectLink) {
+        firstSubjectLink.focus();
+      } else {
+        homeHeadingRef.current?.focus();
+      }
+    }
+  }, [openPanel]);
+
   function close() {
     setOpenPanel(null);
   }
@@ -124,6 +150,7 @@ function AppShell() {
   }
 
   function openSettings() {
+    settingsOpenerRef.current = document.activeElement;
     setOpenPanel('settings');
   }
 
@@ -138,7 +165,7 @@ function AppShell() {
       : undefined;
 
   return (
-    <main className="app-shell">
+    <main ref={mainRef} className="app-shell">
       <header className="app-header">
         <div className="app-header-row">
           <h1 ref={homeHeadingRef} className="app-title" tabIndex={-1}>
