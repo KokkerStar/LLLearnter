@@ -31,9 +31,15 @@ async function renderApp(seed?: (services: AppServices) => Promise<void>) {
   };
 }
 
+async function openSettings(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Ustawienia' }));
+  return screen.getByRole('dialog', { name: 'Ustawienia' });
+}
+
 describe('SubjectsPage', () => {
   it('U1: renders empty state and add form when there are no subjects', async () => {
-    await renderApp();
+    const { user } = await renderApp();
+    await openSettings(user);
 
     expect(
       await screen.findByText('Nie masz jeszcze przedmiotów. Dodaj pierwszy powyżej.'),
@@ -44,6 +50,7 @@ describe('SubjectsPage', () => {
 
   it('U2: adds a subject with name, color, and goal, clears the form, and saves to repo', async () => {
     const { repos, user } = await renderApp();
+    await openSettings(user);
 
     const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
     await within(subjectsRegion).findByText(
@@ -82,6 +89,7 @@ describe('SubjectsPage', () => {
     const { repos, user } = await renderApp(async (services) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSettings(user);
 
     const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
     await within(subjectsRegion).findByText('Matematyka');
@@ -107,6 +115,7 @@ describe('SubjectsPage', () => {
     const { repos, user } = await renderApp(async (services) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSettings(user);
 
     const subjectsRegion = screen.getByRole('region', { name: 'Przedmioty' });
     await user.click(
@@ -144,6 +153,7 @@ describe('SubjectsPage', () => {
     const { user } = await renderApp(async (services) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSettings(user);
 
     await user.click(await screen.findByRole('button', { name: 'Archiwizuj: Matematyka' }));
 
@@ -168,6 +178,7 @@ describe('SubjectsPage', () => {
       await services.subjects.archive('id-2');
       await services.subjects.create({ name: 'chemia', color: '#ef4444' });
     });
+    await openSettings(user);
 
     await user.click(await screen.findByRole('button', { name: 'Pokaż archiwum (2)' }));
     await user.click(screen.getByRole('button', { name: 'Przywróć: Fizyka' }));
@@ -199,6 +210,7 @@ describe('SubjectsPage', () => {
     const { repos, user } = await renderApp(async (services) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSettings(user);
 
     await screen.findByRole('button', { name: 'Archiwizuj: Matematyka' });
     vi.spyOn(repos.subjects, 'save').mockRejectedValueOnce(new Error('db'));

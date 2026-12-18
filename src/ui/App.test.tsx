@@ -54,7 +54,7 @@ async function renderApp(
 
 describe('App dialogs', () => {
   it('T20-A1: renders Dodaj sesję and Historia header buttons and hides history region and add form initially', async () => {
-    await renderApp();
+    const { user } = await renderApp();
 
     const addButton = screen.getByRole('button', { name: 'Dodaj sesję' });
     const historyButton = screen.getByRole('button', { name: 'Historia' });
@@ -63,9 +63,12 @@ describe('App dialogs', () => {
     expect(addButton.getAttribute('aria-haspopup')).toBe('dialog');
     expect(historyButton.getAttribute('aria-haspopup')).toBe('dialog');
 
-    expect(screen.getByRole('button', { name: 'Dodaj' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Historia sesji' })).toBeNull();
     expect(screen.queryByRole('form', { name: 'Dodaj sesję ręcznie' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Ustawienia' }));
+    const settingsDialog = screen.getByRole('dialog', { name: 'Ustawienia' });
+    expect(within(settingsDialog).getByRole('button', { name: 'Dodaj' })).toBeTruthy();
   });
 
   it('T20-A2: adds a manual session via Dodaj dialog, closes it, shows status, and displays session in Historia', async () => {

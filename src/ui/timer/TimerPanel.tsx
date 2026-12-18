@@ -1,3 +1,4 @@
+import type React from 'react';
 import {
   useCallback,
   useEffect,
@@ -171,10 +172,14 @@ function isStaleStateError(error: TimerError): boolean {
   return error === 'noActive' || error === 'activeExists' || error === 'invalidState';
 }
 
-export function TimerPanel() {
+type TimerPanelProps = {
+  onAddSubject?: () => void;
+};
+
+export function TimerPanel({ onAddSubject }: TimerPanelProps): React.JSX.Element {
   const { timer, now } = useAppServices();
   const { subjects, loaded: subjectsLoaded, error: subjectsLoadError } = useSubjectList();
-  const selectId = useId();
+  const subjectGroupName = useId();
 
   const [session, setSession] = useState<StudySession | undefined>(undefined);
   const [sessionLoaded, setSessionLoaded] = useState(false);
@@ -392,30 +397,49 @@ export function TimerPanel() {
 
       {sessionLoaded && !loadError && state === 'idle' ? (
         subjectsLoaded && activeSubjects.length === 0 ? (
-          <p className="empty-state">Dodaj przedmiot, aby rozpocząć sesję.</p>
+          <div className="empty-state timer-empty">
+            <p className="timer-empty-text">Dodaj przedmiot, aby rozpocząć sesję.</p>
+            {onAddSubject ? (
+              <button className="btn btn-primary" type="button" onClick={onAddSubject}>
+                Dodaj przedmiot
+              </button>
+            ) : null}
+          </div>
         ) : activeSubjects.length > 0 ? (
           <div className="timer-card timer-idle">
             <div className="timer-idle-controls">
-              <div className="form-field timer-select-field">
-                <label className="form-label" htmlFor={selectId}>
-                  Przedmiot
-                </label>
-                <select
-                  className="form-input"
-                  id={selectId}
-                  value={effectiveSelectedId}
-                  onChange={(event) => setSelectedSubjectId(event.target.value)}
-                  disabled={busy}
-                >
-                  {activeSubjects.map((subject) => (
-                    <option key={subject.id} value={subject.id}>
-                      {subject.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <fieldset className="subject-picker">
+                <legend className="subject-picker-legend">Przedmiot</legend>
+                <div className="subject-chips">
+                  {activeSubjects.map((subject) => {
+                    const checked = subject.id === effectiveSelectedId;
+                    return (
+                      <label
+                        key={subject.id}
+                        className={checked ? 'subject-chip subject-chip-selected' : 'subject-chip'}
+                      >
+                        <input
+                          className="visually-hidden"
+                          type="radio"
+                          name={subjectGroupName}
+                          value={subject.id}
+                          checked={checked}
+                          disabled={busy}
+                          onChange={() => setSelectedSubjectId(subject.id)}
+                        />
+                        <span
+                          className="subject-color-dot"
+                          aria-hidden="true"
+                          style={{ backgroundColor: subject.color }}
+                        />
+                        <span className="subject-chip-name">{subject.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
               <button
-                className="btn btn-primary"
+                className="btn btn-primary timer-start-btn"
                 type="button"
                 disabled={busy || !effectiveSelectedId}
                 onClick={handleStart}
