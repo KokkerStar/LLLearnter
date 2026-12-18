@@ -12,6 +12,7 @@ const HOUR = 60 * MIN;
 
 afterEach(() => {
   cleanup();
+  window.location.hash = '';
   vi.useRealTimers();
 });
 
@@ -57,15 +58,19 @@ async function openSettings(user: ReturnType<typeof userEvent.setup>) {
   return screen.getByRole('dialog', { name: 'Ustawienia' });
 }
 
+async function openSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }));
+  await screen.findByRole('heading', { level: 2, name });
+  return screen.getByRole('region', { name: 'Sesja' });
+}
+
 describe('TimerPanel', () => {
   it('W1: shows guidance message without Start button when there are no active subjects', async () => {
     await renderApp();
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    expect(
-      await within(timerRegion).findByText('Dodaj przedmiot, aby rozpocząć sesję.'),
-    ).toBeTruthy();
-    expect(within(timerRegion).queryByRole('button', { name: 'Start' })).toBeNull();
+    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
+    expect(await within(subjectsRegion).findByText('Dodaj przedmiot, aby zacząć.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
   it('W2: starts a timer for selected subject and saves active session in repo', async () => {
@@ -74,9 +79,8 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    await user.click(await within(timerRegion).findByRole('radio', { name: 'Fizyka' }));
-    await user.click(within(timerRegion).getByRole('button', { name: 'Start' }));
+    const timerRegion = await openSubject(user, 'Fizyka');
+    await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
 
     expect(await within(timerRegion).findByText('Fizyka')).toBeTruthy();
     expect(within(timerRegion).getByText('0:00:00')).toBeTruthy();
@@ -89,7 +93,7 @@ describe('TimerPanel', () => {
   });
 
   it('W3: restores running and paused active sessions from repo on mount', async () => {
-    await renderApp(async ({ repos, services, getClock }) => {
+    const { user: runningUser } = await renderApp(async ({ repos, services, getClock }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
       await repos.sessions.save({
         id: 'ses-run',
@@ -100,13 +104,14 @@ describe('TimerPanel', () => {
       });
     });
 
-    const runningRegion = screen.getByRole('region', { name: 'Sesja' });
+    const runningRegion = await openSubject(runningUser, 'Matematyka');
     expect(await within(runningRegion).findByText('0:01:05')).toBeTruthy();
     expect(within(runningRegion).getByRole('button', { name: 'Pauza' })).toBeTruthy();
 
     cleanup();
+    window.location.hash = '';
 
-    await renderApp(async ({ repos, services, getClock }) => {
+    const { user: pausedUser } = await renderApp(async ({ repos, services, getClock }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
       await repos.sessions.save({
         id: 'ses-paused',
@@ -118,7 +123,7 @@ describe('TimerPanel', () => {
       });
     });
 
-    const pausedRegion = screen.getByRole('region', { name: 'Sesja' });
+    const pausedRegion = await openSubject(pausedUser, 'Matematyka');
     expect(await within(pausedRegion).findByText('0:01:05')).toBeTruthy();
     expect(within(pausedRegion).getByText('Pauza')).toBeTruthy();
     expect(within(pausedRegion).getByRole('button', { name: 'Wznów' })).toBeTruthy();
@@ -129,7 +134,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
 
     advance(10_000);
@@ -153,7 +158,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
 
@@ -172,7 +177,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
 
@@ -205,7 +210,7 @@ describe('TimerPanel', () => {
     });
 
     const startedAt = getClock();
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
 
@@ -234,10 +239,9 @@ describe('TimerPanel', () => {
     expect(all[0]?.endedAt).toBe(new Date(validEndValue).getTime());
   });
 
-  it('W8: shows newly added subject from SubjectsPage in TimerPanel select without reload', async () => {
+  it('W8: shows newly added subject from SubjectsPage in subject list and TimerPanel without reload', async () => {
     const { user } = await renderApp();
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     const settingsDialog = await openSettings(user);
     const subjectsRegion = within(settingsDialog).getByRole('region', { name: 'Przedmioty' });
 
@@ -249,7 +253,8 @@ describe('TimerPanel', () => {
     await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
     await user.click(within(settingsDialog).getByRole('button', { name: 'Zamknij' }));
 
-    expect(await within(timerRegion).findByRole('radio', { name: 'Biologia' })).toBeTruthy();
+    const timerRegion = await openSubject(user, 'Biologia');
+    expect(await within(timerRegion).findByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
   it('W9: updates running clock display on interval tick', async () => {
@@ -259,7 +264,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
 
     expect(await within(timerRegion).findByText('0:00:00')).toBeTruthy();
@@ -277,7 +282,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     const startButton = await within(timerRegion).findByRole('button', { name: 'Start' });
     vi.spyOn(repos.sessions, 'save').mockRejectedValueOnce(new Error('db'));
 
@@ -295,7 +300,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     const pauseButton = await within(timerRegion).findByRole('button', { name: 'Pauza' });
 
@@ -316,7 +321,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
 
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     const noteField = await within(timerRegion).findByLabelText('Notatka do powtórki');
@@ -339,7 +344,7 @@ describe('TimerPanel', () => {
       await appServices.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     const noteField = await within(timerRegion).findByLabelText('Notatka do powtórki');
     await user.type(noteField, 'powtórzyć pochodne');
@@ -353,7 +358,7 @@ describe('TimerPanel', () => {
     cleanup();
     render(<App services={services} />);
 
-    const reloadedTimer = screen.getByRole('region', { name: 'Sesja' });
+    const reloadedTimer = await screen.findByRole('region', { name: 'Sesja' });
     const reloadedNote = (await within(reloadedTimer).findByLabelText(
       'Notatka do powtórki',
     )) as HTMLTextAreaElement;
@@ -365,7 +370,7 @@ describe('TimerPanel', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const timerRegion = await openSubject(user, 'Matematyka');
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
 
@@ -380,39 +385,5 @@ describe('TimerPanel', () => {
     await within(timerRegion).findByRole('button', { name: 'Start' });
     const all = await repos.sessions.listAll();
     expect(all[0]?.note).toBe('długa sesja');
-  });
-
-  it('T21-T1: renders two radios in Przedmiot group with the first subject checked by default', async () => {
-    await renderApp(async ({ services }) => {
-      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
-      await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
-    });
-
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    const group = await within(timerRegion).findByRole('group', { name: 'Przedmiot' });
-    const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
-
-    expect(radios).toHaveLength(2);
-    expect(within(group).getByRole('radio', { name: 'Matematyka' })).toBe(radios[0]);
-    expect(within(group).getByRole('radio', { name: 'Fizyka' })).toBe(radios[1]);
-    expect(radios[0]?.checked).toBe(true);
-    expect(radios[1]?.checked).toBe(false);
-  });
-
-  it('T21-T2: starts a session for the subject chosen by radio', async () => {
-    const { repos, user } = await renderApp(async ({ services }) => {
-      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
-      await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
-    });
-
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    const physicsRadio = await within(timerRegion).findByRole('radio', { name: 'Fizyka' });
-    await user.click(physicsRadio);
-    await user.click(within(timerRegion).getByRole('button', { name: 'Start' }));
-
-    await within(timerRegion).findByRole('button', { name: 'Stop' });
-    const active = await repos.sessions.getActive();
-    expect(active?.subjectId).toBe('id-2');
-    expect(active?.endedAt).toBeUndefined();
   });
 });

@@ -10,18 +10,33 @@ const SAVE_ERROR_MESSAGE = 'Nie udało się zapisać zmian. Spróbuj ponownie.';
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 
 type AddSessionPanelProps = {
+  defaultSubjectId?: string;
+  open?: boolean;
   onAdded: () => void;
   onCancel: () => void;
 };
 
-export function AddSessionPanel({ onAdded, onCancel }: AddSessionPanelProps): React.JSX.Element {
+export function AddSessionPanel({
+  defaultSubjectId,
+  open = true,
+  onAdded,
+  onCancel,
+}: AddSessionPanelProps): React.JSX.Element {
   const { sessions: sessionService, now } = useAppServices();
   const { subjects, error: subjectsLoadError } = useSubjectList();
 
   const [formKey, setFormKey] = useState(0);
+  const [dirty, setDirty] = useState(false);
+  const [appliedDefaultSubjectId, setAppliedDefaultSubjectId] = useState(defaultSubjectId);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  if (!open && !dirty && defaultSubjectId !== appliedDefaultSubjectId) {
+    setAppliedDefaultSubjectId(defaultSubjectId);
+    setFormKey((current) => current + 1);
+  }
+
   const activeSubjects = subjects.filter((item) => item.archivedAt === undefined);
+  const initialSubjectId = defaultSubjectId ?? activeSubjects[0]?.id ?? '';
 
   async function handleAdd(input: SessionInput, confirmLong: boolean): Promise<SessionErrors> {
     try {
@@ -30,6 +45,8 @@ export function AddSessionPanel({ onAdded, onCancel }: AddSessionPanelProps): Re
         return result.errors;
       }
       setSaveError(null);
+      setDirty(false);
+      setAppliedDefaultSubjectId(defaultSubjectId);
       setFormKey((current) => current + 1);
       onAdded();
       return {};
@@ -40,6 +57,8 @@ export function AddSessionPanel({ onAdded, onCancel }: AddSessionPanelProps): Re
   }
 
   function handleCancel() {
+    setDirty(false);
+    setAppliedDefaultSubjectId(defaultSubjectId);
     setFormKey((current) => current + 1);
     setSaveError(null);
     onCancel();
@@ -48,7 +67,7 @@ export function AddSessionPanel({ onAdded, onCancel }: AddSessionPanelProps): Re
   const currentNow = now();
 
   return (
-    <div className="add-session-panel">
+    <div className="add-session-panel" onChange={() => setDirty(true)}>
       <h2 className="section-heading" id="add-session-heading">
         Dodaj sesję
       </h2>
@@ -69,7 +88,7 @@ export function AddSessionPanel({ onAdded, onCancel }: AddSessionPanelProps): Re
         key={formKey}
         ariaLabel="Dodaj sesję ręcznie"
         initialValues={{
-          subjectId: activeSubjects[0]?.id ?? '',
+          subjectId: initialSubjectId,
           startedAt: currentNow - HOUR_MS,
           endedAt: currentNow,
         }}

@@ -8,7 +8,10 @@ import { App } from '../App.tsx';
 
 const MIN = 60 * 1000;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
 
 async function renderApp(
   seed?: (ctx: {
@@ -94,9 +97,20 @@ async function seedSubjectsAndTopics(ctx: { repos: Repositories; services: AppSe
   });
 }
 
+async function openSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }));
+  await screen.findByRole('heading', { level: 2, name });
+}
+
+async function switchSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
+  await openSubject(user, name);
+}
+
 describe('OpenTopics', () => {
   it('Z1: displays open topics for selected subject ordered newest first with formatted dates', async () => {
-    await renderApp(seedSubjectsAndTopics);
+    const { user } = await renderApp(seedSubjectsAndTopics);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     const list = await within(topicsRegion).findByRole('list', {
@@ -113,6 +127,7 @@ describe('OpenTopics', () => {
 
   it('Z2: removes topic from list without reload when marked done', async () => {
     const { user } = await renderApp(seedSubjectsAndTopics);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     const checkboxY = await within(topicsRegion).findByRole('checkbox', { name: 'y' });
@@ -127,31 +142,34 @@ describe('OpenTopics', () => {
 
   it('Z3: updates open topics list when switching selected subject in TimerPanel', async () => {
     const { user } = await renderApp(seedSubjectsAndTopics);
+    await openSubject(user, 'Matematyka');
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await within(topicsRegion).findByRole('checkbox', { name: 'y' });
 
-    await user.click(within(timerRegion).getByRole('radio', { name: 'Fizyka' }));
+    await switchSubject(user, 'Fizyka');
 
-    expect(await within(topicsRegion).findByRole('checkbox', { name: 'z' })).toBeTruthy();
-    expect(within(topicsRegion).queryByRole('checkbox', { name: 'y' })).toBeNull();
+    const nextTopicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
+    expect(await within(nextTopicsRegion).findByRole('checkbox', { name: 'z' })).toBeTruthy();
+    expect(within(nextTopicsRegion).queryByRole('checkbox', { name: 'y' })).toBeNull();
   });
 
   it('Z4: renders empty state message when selected subject has no open topics', async () => {
-    await renderApp(async ({ services }) => {
+    const { user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     expect(await within(topicsRegion).findByText('Brak zagadnień do powtórki.')).toBeTruthy();
   });
 
   it('Z6: shows load error alert inside Do powtórki when listAll rejects', async () => {
-    await renderApp(async ({ repos, services }) => {
+    const { user } = await renderApp(async ({ repos, services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
       vi.spyOn(repos.sessions, 'listAll').mockRejectedValue(new Error('db'));
     });
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     const alert = await within(topicsRegion).findByRole('alert');
@@ -160,6 +178,7 @@ describe('OpenTopics', () => {
 
   it('X1: adds a new subject topic to top of list with current local date and clears input', async () => {
     const { user } = await renderApp(seedSubjectsAndTopics);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await within(topicsRegion).findByRole('checkbox', { name: 'y' });
@@ -181,6 +200,7 @@ describe('OpenTopics', () => {
     const { repos, user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     const form = within(topicsRegion).getByRole('form', { name: 'Nowe zagadnienie' });
@@ -196,6 +216,7 @@ describe('OpenTopics', () => {
     const { user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     const form = within(topicsRegion).getByRole('form', { name: 'Nowe zagadnienie' });
@@ -220,6 +241,7 @@ describe('OpenTopics', () => {
 
   it('X4: restores session note topic on Cofnij and unchecks Opanowane in session history', async () => {
     const { user } = await renderApp(seedSubjectsAndTopics);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
 
@@ -251,23 +273,25 @@ describe('OpenTopics', () => {
         await services.topics.add(math.subject.id, 't');
       }
     });
+    await openSubject(user, 'Matematyka');
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     expect(await within(topicsRegion).findByRole('checkbox', { name: 't' })).toBeTruthy();
 
-    await user.click(within(timerRegion).getByRole('radio', { name: 'Fizyka' }));
+    await switchSubject(user, 'Fizyka');
 
+    const nextTopicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await waitFor(() => {
-      expect(within(topicsRegion).queryByRole('checkbox', { name: 't' })).toBeNull();
+      expect(within(nextTopicsRegion).queryByRole('checkbox', { name: 't' })).toBeNull();
     });
-    expect(await within(topicsRegion).findByText('Brak zagadnień do powtórki.')).toBeTruthy();
+    expect(await within(nextTopicsRegion).findByText('Brak zagadnień do powtórki.')).toBeTruthy();
   });
 
   it('X6: shows save error alert and keeps typed text when repos.topics.save rejects on Dodaj', async () => {
     const { repos, user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await within(topicsRegion).findByText('Brak zagadnień do powtórki.');
@@ -310,6 +334,7 @@ describe('OpenTopics', () => {
 
   it('Y1: opens inline edit form with prefilled focused input on Edytuj', async () => {
     const { user } = await renderApp(seedEditableTopic);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     const editBtn = await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' });
@@ -324,6 +349,7 @@ describe('OpenTopics', () => {
 
   it('Y2: saves updated topic text on Enter, closes form, and persists to repository', async () => {
     const { repos, user } = await renderApp(seedEditableTopic);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await user.click(await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' }));
@@ -340,6 +366,7 @@ describe('OpenTopics', () => {
 
   it('Y3: shows validation error on empty save, keeps form open, and discards edit on Escape', async () => {
     const { repos, user } = await renderApp(seedEditableTopic);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await user.click(await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' }));
@@ -364,6 +391,7 @@ describe('OpenTopics', () => {
 
   it('Y4: removes subject topic immediately with undo status and restores identical topic on Cofnij', async () => {
     const { repos, user } = await renderApp(seedEditableTopic);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await user.click(await within(topicsRegion).findByRole('button', { name: 'Usuń: całki' }));
@@ -391,7 +419,8 @@ describe('OpenTopics', () => {
   });
 
   it('Y5: does not render Edytuj or Usuń buttons for session note topics', async () => {
-    await renderApp(seedEditableTopic);
+    const { user } = await renderApp(seedEditableTopic);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     expect(await within(topicsRegion).findByRole('checkbox', { name: 'x' })).toBeTruthy();
@@ -401,6 +430,7 @@ describe('OpenTopics', () => {
 
   it('Y6: shows save error and keeps draft on save rejection, and keeps item on delete rejection', async () => {
     const { repos, user } = await renderApp(seedEditableTopic);
+    await openSubject(user, 'Matematyka');
 
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await within(topicsRegion).findByRole('checkbox', { name: 'całki' });
@@ -456,6 +486,7 @@ describe('OpenTopics', () => {
       );
     });
 
+    await openSubject(user, 'Matematyka');
     const topicsRegion = await screen.findByRole('region', { name: 'Do powtórki' });
     await user.click(await within(topicsRegion).findByRole('button', { name: 'Edytuj: całki' }));
 

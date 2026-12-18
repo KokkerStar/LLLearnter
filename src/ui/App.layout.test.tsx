@@ -6,7 +6,10 @@ import { createAppServices, type AppServices } from '../app/index.ts';
 import { createMemoryRepositories, type Repositories } from '../storage/index.ts';
 import { App } from './App.tsx';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
 
 async function renderApp(
   seed?: (ctx: {
@@ -42,29 +45,29 @@ async function renderApp(
 }
 
 describe('App layout and settings dialog', () => {
-  it('T21-L1: renders main regions in order, hides Przedmioty and Dane initially, and shows header actions', async () => {
+  it('T21-L1: renders main regions in order, hides Sesja and Dane initially, and shows header actions', async () => {
     await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
     const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
     const goalsRegion = screen.getByRole('region', { name: 'Cele tygodniowe' });
     const summaryRegion = screen.getByRole('region', { name: 'Podsumowanie' });
 
-    await within(timerRegion).findByRole('button', { name: 'Start' });
+    await within(subjectsRegion).findByRole('link', { name: /^Matematyka/ });
 
     expect(
-      activityRegion.compareDocumentPosition(timerRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
+      activityRegion.compareDocumentPosition(subjectsRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     expect(
-      timerRegion.compareDocumentPosition(goalsRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
+      subjectsRegion.compareDocumentPosition(goalsRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     expect(
       goalsRegion.compareDocumentPosition(summaryRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
 
-    expect(screen.queryByRole('region', { name: 'Przedmioty' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Sesja' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Dane' })).toBeNull();
 
     expect(screen.getByRole('button', { name: 'Dodaj sesję' })).toBeTruthy();
@@ -93,34 +96,5 @@ describe('App layout and settings dialog', () => {
 
     expect(screen.queryByRole('dialog', { name: 'Ustawienia' })).toBeNull();
     expect(document.activeElement).toBe(settingsButton);
-  });
-
-  it('T21-L3: opens Ustawienia from Dodaj przedmiot in Sesja and selects added subject radio after closing', async () => {
-    const { user } = await renderApp();
-
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
-    const addSubjectButton = await within(timerRegion).findByRole('button', {
-      name: 'Dodaj przedmiot',
-    });
-    await user.click(addSubjectButton);
-
-    const settingsDialog = screen.getByRole('dialog', { name: 'Ustawienia' }) as HTMLDialogElement;
-    const subjectsRegion = within(settingsDialog).getByRole('region', { name: 'Przedmioty' });
-    const nameInput = within(subjectsRegion).getByLabelText('Nazwa');
-    expect(document.activeElement).toBe(nameInput);
-
-    await user.type(nameInput, 'Fizyka');
-    await user.click(within(subjectsRegion).getByRole('button', { name: 'Dodaj' }));
-    await within(subjectsRegion).findByText('Fizyka');
-
-    act(() => {
-      settingsDialog.close();
-    });
-    expect(screen.queryByRole('dialog', { name: 'Ustawienia' })).toBeNull();
-
-    const physicsRadio = (await within(timerRegion).findByRole('radio', {
-      name: 'Fizyka',
-    })) as HTMLInputElement;
-    expect(physicsRadio.checked).toBe(true);
   });
 });

@@ -8,7 +8,10 @@ import { App } from '../App.tsx';
 
 const MIN = 60 * 1000;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.location.hash = '';
+});
 
 async function renderApp(
   seed?: (ctx: {
@@ -196,16 +199,22 @@ describe('WeeklyGoalsPage', () => {
       });
     });
 
-    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     const goalsRegion = screen.getByRole('region', { name: 'Cele tygodniowe' });
     expect(await within(goalsRegion).findByText('0 min / 2 h')).toBeTruthy();
 
+    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
     advance(45 * MIN);
     await user.click(within(timerRegion).getByRole('button', { name: 'Stop' }));
+    await within(timerRegion).findByRole('button', { name: 'Start' });
 
-    expect(await within(goalsRegion).findByText('45 min / 2 h')).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
+    const returnedGoals = await screen.findByRole('region', { name: 'Cele tygodniowe' });
+    expect(await within(returnedGoals).findByText('45 min / 2 h')).toBeTruthy();
   });
 
   it('W6: adds goal item without reload when weeklyGoalMinutes is set via subjects.update', async () => {
