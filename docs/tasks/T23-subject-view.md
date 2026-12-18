@@ -1,6 +1,6 @@
 # T23 — Lista przedmiotów i widok przedmiotu
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -16,6 +16,10 @@ Główny ekran pokazuje aktywność, listę przedmiotów i ogólne podsumowania.
 - Skille: `vercel-react-best-practices`, `frontend-design`. `tdd` nie dotyczy (domena, `src/app/` i storage bez zmian). `find-skills`: wzorzec hash-route bez biblioteki jest standardowy; brak skilla do dodania.
 - Zależność: T21. Niezależne od T22 (motyw); oba zmieniają `styles.css`, drugi w kolejności merge'u robi rebase.
 
+## Kroki
+
+Plan wdrożenia: [`T23-subject-view.plan.md`](T23-subject-view.plan.md).
+
 ## Kontrakty
 
 ### `src/ui/navigation.ts` (nowy)
@@ -25,9 +29,10 @@ export type Route = { view: 'home' } | { view: 'subject'; subjectId: string };
 export function parseRoute(hash: string): Route;      // '#/przedmiot/<id>' → subject; wszystko inne → home
 export function routeHref(route: Route): string;      // home → '#/', subject → '#/przedmiot/<encodeURIComponent(id)>'
 export function useRoute(): Route;                    // stan z location.hash, aktualizowany na 'hashchange'
+export function replaceRoute(route: Route): void;    // history.replaceState + zdarzenie 'hashchange', bez wpisu historii
 ```
 
-- Przejścia to zwykłe linki `<a href={routeHref(...)}>` (nowy wpis historii, „wstecz” wraca). Zamiana trasy bez wpisu (nieznany przedmiot) przez `history.replaceState` + ręczne odświeżenie stanu.
+- Przejścia to zwykłe linki `<a href={routeHref(...)}>` (nowy wpis historii, „wstecz” wraca). Zamiana trasy bez wpisu (nieznany przedmiot) tylko przez `replaceRoute`.
 - Po zmianie trasy: `window.scrollTo(0, 0)` i fokus na nagłówku `h1`/`h2` nowego widoku (`tabIndex={-1}`).
 
 ### `src/ui/App.tsx`
