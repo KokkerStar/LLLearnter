@@ -50,47 +50,6 @@ async function renderApp(
   };
 }
 
-async function seedG2W2(ctx: { repos: Repositories; services: AppServices }) {
-  const math = await ctx.services.subjects.create({
-    name: 'Matematyka',
-    color: '#3b82f6',
-    weeklyGoalMinutes: 120,
-  });
-  const physics = await ctx.services.subjects.create({
-    name: 'Fizyka',
-    color: '#10b981',
-    weeklyGoalMinutes: 60,
-  });
-  if (!math.ok || !physics.ok) {
-    throw new Error('Failed to seed subjects');
-  }
-
-  await ctx.repos.sessions.save({
-    id: 's-1',
-    subjectId: math.subject.id,
-    startedAt: Date.UTC(2026, 5, 14, 10, 0),
-    endedAt: Date.UTC(2026, 5, 14, 10, 30),
-    pausedMs: 0,
-    source: 'manual',
-  });
-  await ctx.repos.sessions.save({
-    id: 's-2',
-    subjectId: math.subject.id,
-    startedAt: Date.UTC(2026, 5, 8, 10, 0),
-    endedAt: Date.UTC(2026, 5, 8, 10, 45),
-    pausedMs: 0,
-    source: 'manual',
-  });
-  await ctx.repos.sessions.save({
-    id: 's-3',
-    subjectId: physics.subject.id,
-    startedAt: Date.UTC(2026, 5, 7, 10, 0),
-    endedAt: Date.UTC(2026, 5, 7, 11, 0),
-    pausedMs: 0,
-    source: 'manual',
-  });
-}
-
 describe('WeeklyGoalsPage', () => {
   it('W1: shows empty guidance and current week range when subject has no goal', async () => {
     await renderApp(async ({ services }) => {
@@ -104,60 +63,104 @@ describe('WeeklyGoalsPage', () => {
     expect(within(region).getByText('Tydzień 08.06.2026–14.06.2026')).toBeTruthy();
   });
 
-  it('W2: renders current week progress, percentages, and progressbar values for subjects with goals', async () => {
-    await renderApp(seedG2W2);
+  async function seedC1(ctx: { repos: Repositories }) {
+    await ctx.repos.subjects.save({
+      id: 'sub-math',
+      name: 'Matematyka',
+      color: '#3b82f6',
+      weeklyGoalMinutes: 60,
+      createdAt: Date.UTC(2026, 0, 1),
+    });
+    await ctx.repos.subjects.save({
+      id: 'sub-phys',
+      name: 'Fizyka',
+      color: '#10b981',
+      weeklyGoalMinutes: 120,
+      createdAt: Date.UTC(2026, 0, 2),
+    });
+    await ctx.repos.sessions.save({
+      id: 's-c1-math',
+      subjectId: 'sub-math',
+      startedAt: Date.UTC(2026, 5, 13, 8, 0),
+      endedAt: Date.UTC(2026, 5, 13, 9, 0),
+      pausedMs: 0,
+      source: 'manual',
+    });
+    await ctx.repos.sessions.save({
+      id: 's-c1-phys',
+      subjectId: 'sub-phys',
+      startedAt: Date.UTC(2026, 5, 12, 8, 0),
+      endedAt: Date.UTC(2026, 5, 12, 8, 30),
+      pausedMs: 0,
+      source: 'manual',
+    });
+  }
+
+  it('T24-C1: shows met summary and one link per goal with done, goal and percent', async () => {
+    await renderApp(seedC1);
 
     const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
-    const list = await within(region).findByRole('list', { name: 'Postęp celów' });
-    const items = within(list).getAllByRole('listitem');
-
-    expect(items).toHaveLength(2);
-    expect(items[0]?.textContent).toContain('Matematyka');
-    expect(items[0]?.textContent).toContain('1 h 15 min / 2 h');
-    expect(items[0]?.textContent).toContain('63%');
+    expect(await within(region).findByText('Zrealizowano 1 z 2 celów (50%)')).toBeTruthy();
     expect(
-      within(region).getByRole('progressbar', { name: 'Matematyka' }).getAttribute('aria-valuenow'),
-    ).toBe('63');
+      within(region).getByRole('figure', { name: 'Postęp celów w tym tygodniu' }),
+    ).toBeTruthy();
 
-    expect(items[1]?.textContent).toContain('Fizyka');
-    expect(items[1]?.textContent).toContain('0 min / 1 h');
-    expect(items[1]?.textContent).toContain('0%');
-    expect(
-      within(region).getByRole('progressbar', { name: 'Fizyka' }).getAttribute('aria-valuenow'),
-    ).toBe('0');
+    const mathLink = within(region).getByRole('link', { name: 'Matematyka: 1 h z 1 h (100%)' });
+    const physicsLink = within(region).getByRole('link', { name: 'Fizyka: 30 min z 2 h (25%)' });
+    expect(mathLink.getAttribute('href')).toBe('#/przedmiot/sub-math');
+    expect(physicsLink.getAttribute('href')).toBe('#/przedmiot/sub-phys');
   });
 
-  it('W3: displays uncapped percentage, Cel osiągnięty badge, and caps progressbar aria-valuenow at 100 when goal exceeded', async () => {
-    await renderApp(async ({ repos, services }) => {
-      const math = await services.subjects.create({
+  it('T24-C2: shows uncapped 180% label and no progressbar elements when goal exceeded', async () => {
+    await renderApp(async ({ repos }) => {
+      await repos.subjects.save({
+        id: 'sub-math',
         name: 'Matematyka',
         color: '#3b82f6',
         weeklyGoalMinutes: 60,
+        createdAt: Date.UTC(2026, 0, 1),
       });
-      if (!math.ok) {
-        throw new Error('Failed to seed subject');
-      }
-
       await repos.sessions.save({
         id: 's-over',
-        subjectId: math.subject.id,
-        startedAt: Date.UTC(2026, 5, 14, 10, 0),
-        endedAt: Date.UTC(2026, 5, 14, 11, 30),
+        subjectId: 'sub-math',
+        startedAt: Date.UTC(2026, 5, 14, 8, 0),
+        endedAt: Date.UTC(2026, 5, 14, 9, 48),
         pausedMs: 0,
         source: 'manual',
       });
     });
 
     const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
-    const list = await within(region).findByRole('list', { name: 'Postęp celów' });
-    const items = within(list).getAllByRole('listitem');
-
-    expect(items).toHaveLength(1);
-    expect(items[0]?.textContent).toContain('150%');
-    expect(items[0]?.textContent).toContain('Cel osiągnięty');
+    expect(await within(region).findByText('180%')).toBeTruthy();
     expect(
-      within(region).getByRole('progressbar', { name: 'Matematyka' }).getAttribute('aria-valuenow'),
-    ).toBe('100');
+      within(region).getByRole('link', { name: 'Matematyka: 1 h 48 min z 1 h (180%)' }),
+    ).toBeTruthy();
+    expect(within(region).queryAllByRole('progressbar')).toHaveLength(0);
+  });
+
+  it('T24-C3: navigates to subject view after clicking the Fizyka bar', async () => {
+    const { user } = await renderApp(seedC1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    await user.click(await within(region).findByRole('link', { name: /^Fizyka:/ }));
+
+    expect(window.location.hash).toBe('#/przedmiot/sub-phys');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Fizyka' })).toBeTruthy();
+  });
+
+  it('T24-C4: opens Historia celów dialog with the goal history list', async () => {
+    const { user } = await renderApp(seedU1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const historyButton = await within(region).findByRole('button', { name: 'Historia celów' });
+    expect(historyButton.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(within(region).queryByRole('list', { name: 'Historia: Matematyka' })).toBeNull();
+
+    await user.click(historyButton);
+
+    const dialog = screen.getByRole('dialog', { name: 'Historia celów' });
+    expect(within(dialog).getByRole('list', { name: 'Historia: Matematyka' })).toBeTruthy();
+    expect(within(dialog).getByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
   });
 
   it('W4: omits archived subject with goal and session from weekly goals list', async () => {
@@ -200,9 +203,12 @@ describe('WeeklyGoalsPage', () => {
     });
 
     const goalsRegion = screen.getByRole('region', { name: 'Cele tygodniowe' });
-    expect(await within(goalsRegion).findByText('0 min / 2 h')).toBeTruthy();
+    const mathBar = await within(goalsRegion).findByRole('link', {
+      name: 'Matematyka: 0 min z 2 h (0%)',
+    });
+    expect(mathBar).toBeTruthy();
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await user.click(mathBar);
     await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
@@ -214,7 +220,9 @@ describe('WeeklyGoalsPage', () => {
 
     await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
     const returnedGoals = await screen.findByRole('region', { name: 'Cele tygodniowe' });
-    expect(await within(returnedGoals).findByText('45 min / 2 h')).toBeTruthy();
+    expect(
+      await within(returnedGoals).findByRole('link', { name: 'Matematyka: 45 min z 2 h (38%)' }),
+    ).toBeTruthy();
   });
 
   it('W6: adds goal item without reload when weeklyGoalMinutes is set via subjects.update', async () => {
@@ -240,8 +248,9 @@ describe('WeeklyGoalsPage', () => {
       });
     });
 
-    const bar = await within(region).findByRole('progressbar', { name: 'Matematyka' });
-    expect(bar.getAttribute('aria-valuenow')).toBe('0');
+    expect(
+      await within(region).findByRole('link', { name: 'Matematyka: 0 min z 30 min (0%)' }),
+    ).toBeTruthy();
   });
 
   it('W7: displays load error alert in Cele tygodniowe region when sessions.listAll rejects', async () => {
@@ -280,10 +289,16 @@ describe('WeeklyGoalsPage', () => {
     });
   }
 
-  it('T16-U1: renders 8 history markers with accessible labels and met counter for past weeks', async () => {
-    await renderApp(seedU1);
-
+  async function openGoalsHistory(user: ReturnType<typeof userEvent.setup>) {
     const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    await user.click(await within(region).findByRole('button', { name: 'Historia celów' }));
+    return screen.getByRole('dialog', { name: 'Historia celów' });
+  }
+
+  it('T16-U1: renders 8 history markers with accessible labels and met counter for past weeks', async () => {
+    const { user } = await renderApp(seedU1);
+
+    const region = await openGoalsHistory(user);
     expect(await within(region).findByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
 
     const historyList = within(region).getByRole('list', { name: 'Historia: Matematyka' });
@@ -296,7 +311,7 @@ describe('WeeklyGoalsPage', () => {
   });
 
   it('T16-U2: omits weeks before subject creation and shows 0 of 2 for subject created on May 27', async () => {
-    await renderApp(async ({ repos }) => {
+    const { user } = await renderApp(async ({ repos }) => {
       await repos.subjects.save({
         id: 'sub-b',
         name: 'Fizyka',
@@ -306,7 +321,7 @@ describe('WeeklyGoalsPage', () => {
       });
     });
 
-    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const region = await openGoalsHistory(user);
     expect(await within(region).findByText('Ostatnie tygodnie: 0 z 2')).toBeTruthy();
 
     const historyList = within(region).getByRole('list', { name: 'Historia: Fizyka' });
@@ -315,7 +330,7 @@ describe('WeeklyGoalsPage', () => {
   });
 
   it('T16-U3: shows empty history text without list for subject created in current week', async () => {
-    await renderApp(async ({ services }) => {
+    const { user } = await renderApp(async ({ services }) => {
       await services.subjects.create({
         name: 'Chemia',
         color: '#f59e0b',
@@ -323,15 +338,15 @@ describe('WeeklyGoalsPage', () => {
       });
     });
 
-    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const region = await openGoalsHistory(user);
     expect(await within(region).findByText('Brak zakończonych tygodni.')).toBeTruthy();
     expect(within(region).queryByRole('list', { name: 'Historia: Chemia' })).toBeNull();
   });
 
   it('T16-U4: recalculates history without reload when subject weekly goal is updated', async () => {
-    const { services } = await renderApp(seedU1);
+    const { services, user } = await renderApp(seedU1);
 
-    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const region = await openGoalsHistory(user);
     expect(await within(region).findByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
 
     await act(async () => {
@@ -346,9 +361,9 @@ describe('WeeklyGoalsPage', () => {
   });
 
   it('T16-U5: updates history without reload when a manual session is added in a past week', async () => {
-    const { services } = await renderApp(seedU1);
+    const { services, user } = await renderApp(seedU1);
 
-    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const region = await openGoalsHistory(user);
     expect(await within(region).findByText('Ostatnie tygodnie: 1 z 8')).toBeTruthy();
 
     await act(async () => {
@@ -373,9 +388,9 @@ describe('WeeklyGoalsPage', () => {
   });
 
   it('T16-U7: renders current-goal history note once below the goals list', async () => {
-    await renderApp(seedU1);
+    const { user } = await renderApp(seedU1);
 
-    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const region = await openGoalsHistory(user);
     await within(region).findByText('Ostatnie tygodnie: 1 z 8');
 
     expect(within(region).getAllByText('Historia według obecnego celu.')).toHaveLength(1);
