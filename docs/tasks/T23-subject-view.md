@@ -1,6 +1,6 @@
 # T23 — Lista przedmiotów i widok przedmiotu
 
-**Status:** approved
+**Status:** done (PR #65, review Architekta 2026-12-18)
 
 ## Cel
 
