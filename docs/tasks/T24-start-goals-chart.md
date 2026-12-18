@@ -1,6 +1,6 @@
 # T24 — „Start sesji” i wykres celów tygodniowych
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -14,6 +14,10 @@ Ekran główny jest lżejszy: zamiast listy przedmiotów jest jedna karta z przy
 - Okna: `src/ui/common/Dialog.tsx` (T20). Nawigacja: `src/ui/navigation.ts` (T23).
 - Skille: `tdd` (`src/domain/`), `vercel-react-best-practices`, `frontend-design`. Wykres: HTML + CSS, bez biblioteki wykresów (decyzja frontend-design z `AGENTS.md`).
 - Zależność: T23. Niezależne od T22 (motyw); oba zmieniają `styles.css`.
+
+## Kroki
+
+Plan wdrożenia: [`T24-start-goals-chart.plan.md`](T24-start-goals-chart.plan.md).
 
 ## Kontrakty
 
