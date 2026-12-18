@@ -124,7 +124,10 @@ describe('ActivityPage', () => {
     const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
     await within(activityRegion).findByRole('cell', { name: '14.06.2026: 0 min' });
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+    const startDialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+    await user.click(within(startDialog).getByRole('radio', { name: 'Matematyka' }));
+    await user.click(within(startDialog).getByRole('button', { name: 'Otwórz przedmiot' }));
     await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
@@ -229,7 +232,10 @@ describe('ActivityPage', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#2563eb' });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+    const startDialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+    await user.click(within(startDialog).getByRole('radio', { name: 'Matematyka' }));
+    await user.click(within(startDialog).getByRole('button', { name: 'Otwórz przedmiot' }));
     await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
@@ -253,7 +259,7 @@ describe('ActivityPage', () => {
     expect(await within(card).findByText('Łącznie: 5 min')).toBeTruthy();
     expect(await within(card).findByText('14:00–trwa')).toBeTruthy();
 
-    await user.click(screen.getByRole('link', { name: 'Otwórz' }));
+    await user.click(screen.getByRole('link', { name: 'Wróć do sesji' }));
     await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
     const returnedTimer = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(returnedTimer).findByRole('button', { name: 'Stop' }));

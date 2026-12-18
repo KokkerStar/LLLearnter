@@ -45,29 +45,29 @@ async function renderApp(
 }
 
 describe('App layout and settings dialog', () => {
-  it('T21-L1: renders main regions in order, hides Sesja and Dane initially, and shows header actions', async () => {
+  it('T21-L1: renders main regions in order, hides Dane initially, and shows header actions', async () => {
     await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
     const activityRegion = screen.getByRole('region', { name: 'Aktywność' });
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
     const goalsRegion = screen.getByRole('region', { name: 'Cele tygodniowe' });
     const summaryRegion = screen.getByRole('region', { name: 'Podsumowanie' });
 
-    await within(subjectsRegion).findByRole('link', { name: /^Matematyka/ });
+    await within(sessionRegion).findByRole('button', { name: 'Start sesji' });
 
     expect(
-      activityRegion.compareDocumentPosition(subjectsRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
+      activityRegion.compareDocumentPosition(sessionRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     expect(
-      subjectsRegion.compareDocumentPosition(goalsRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
+      sessionRegion.compareDocumentPosition(goalsRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     expect(
       goalsRegion.compareDocumentPosition(summaryRegion) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
 
-    expect(screen.queryByRole('region', { name: 'Sesja' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Twoje przedmioty' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Dane' })).toBeNull();
 
     expect(screen.getByRole('button', { name: 'Dodaj sesję' })).toBeTruthy();

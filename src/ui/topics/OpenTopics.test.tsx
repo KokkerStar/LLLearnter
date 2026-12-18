@@ -98,7 +98,10 @@ async function seedSubjectsAndTopics(ctx: { repos: Repositories; services: AppSe
 }
 
 async function openSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }));
+  await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+  await user.click(within(dialog).getByRole('radio', { name }));
+  await user.click(within(dialog).getByRole('button', { name: 'Otwórz przedmiot' }));
   await screen.findByRole('heading', { level: 2, name });
 }
 
