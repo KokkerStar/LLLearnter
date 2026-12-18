@@ -45,7 +45,7 @@ export function replaceRoute(route: Route): void;    // history.replaceState + z
 
 ### `src/ui/home/SubjectList.tsx` (nowy)
 
-- Region „Przedmioty” (`<section aria-labelledby>`), lista aktywnych przedmiotów w kolejności z `useSubjectList()`.
+- Region „Twoje przedmioty” (`<section aria-labelledby>`, nagłówek o tej treści; inna nazwa niż „Przedmioty” w oknie „Ustawienia”, bo dwa regiony o tej samej nazwie są nierozróżnialne dla czytnika ekranu i dla zapytań w testach), lista aktywnych przedmiotów w kolejności z `useSubjectList()`.
 - Pozycja = link do widoku przedmiotu: kropka koloru, nazwa, „Dziś: X” (`summary.getOverview()` → `today.bySubjectMs[id]`), „Tydzień: X / cel Y” (`goals.getWeek()` → `bySubjectMs[id]`; „/ cel” tylko gdy `weeklyGoalMinutes`), znacznik „trwa” przy przedmiocie trwającej sesji. Dostępna nazwa linku zaczyna się od nazwy przedmiotu.
 - Brak aktywnych przedmiotów: „Dodaj przedmiot, aby zacząć.” + przycisk „Dodaj przedmiot” → okno „Ustawienia” (fokus wraca na ten przycisk, bo zostaje w DOM do zamknięcia okna).
 - Odświeżanie po zdarzeniach przedmiotów i sesji (`subscribe` jak w `WeeklyGoalsPage`).
@@ -123,7 +123,7 @@ Pliki testów zmieniają się tylko tam, gdzie test dochodzi do timera albo do p
 | -- | ---------- | --------- | ---------------- |
 | T23-N1 | `navigation.test.ts` | `parseRoute` dla `''`, `'#/'`, `'#/przedmiot/a%20b'`, `'#/inne'` | home, home, subject `'a b'`, home |
 | T23-N2 | `navigation.test.ts` | `routeHref` dla obu tras | `'#/'`, `'#/przedmiot/a%20b'` |
-| T23-L1 | `App.navigation.test.tsx` | start z 2 przedmiotami | regiony „Aktywność”, „Przedmioty”, „Cele tygodniowe”, „Podsumowanie”; brak regionu „Sesja”; dwa linki przedmiotów |
+| T23-L1 | `App.navigation.test.tsx` | start z 2 przedmiotami | regiony „Aktywność”, „Twoje przedmioty”, „Cele tygodniowe”, „Podsumowanie”; brak regionu „Sesja”; dwa linki przedmiotów |
 | T23-L2 | `App.navigation.test.tsx` | brak przedmiotów → „Dodaj przedmiot” | okno „Ustawienia”; `dialog.close()` → fokus na „Dodaj przedmiot” |
 | T23-V1 | `App.navigation.test.tsx` | link „Matematyka” | `h2` „Matematyka” z fokusem; region „Sesja” z „Start”; link „‹ Przedmioty” |
 | T23-V2 | `App.navigation.test.tsx` | widok „Fizyka” → „Start” | trwająca sesja w repo ma `subjectId` „Fizyki” |
