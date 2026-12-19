@@ -422,7 +422,7 @@ textarea {
   border-radius: var(--radius-sm);
   background-color: var(--surface);
   cursor: pointer;
-  scroll-margin-bottom: 5rem;
+  scroll-margin-bottom: 10rem;
 }
 
 .start-session-option:has(input:checked) {
@@ -433,6 +433,7 @@ textarea {
 .start-session-option input {
   margin: 0;
   flex-shrink: 0;
+  scroll-margin-bottom: 10rem;
 }
 
 .start-session-option-name {
