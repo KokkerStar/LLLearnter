@@ -37,7 +37,7 @@ jobs:
       - name: Test
         run: npm test
       - name: Build
-        run: npm run build -- --base=/LLLearnter/
+        run: npm run build -- --base=/${{ github.event.repository.name }}/
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload artifact
