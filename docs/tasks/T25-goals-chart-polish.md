@@ -1,6 +1,6 @@
 # T25 — Kolory słupków celów i poprawki z review T24
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -12,6 +12,10 @@ Słupki „Celów tygodniowych” mają kolor swojego przedmiotu (bez zielonego)
 - Stan po T24: wykres w `src/ui/goals/WeeklyGoalsPage.tsx` (słupek `.goals-chart-bar`, kolor `--goal-bar` = akcent, cel osiągnięty `--goal-met` zielony + ✓); okno „Start sesji” w `src/ui/home/StartSessionCard.tsx` (akcje `.start-session-actions` pod listą radiów); `ActiveSessionBar` w `src/ui/App.tsx` (widoczny w widoku przedmiotu innego niż trwająca sesja).
 - Uwagi nieblokujące z review PR #68 (punkty 1–3) + prośba Dawida o kolor słupków (2026-12-19).
 - Skille: `frontend-design`, `vercel-react-best-practices`.
+
+## Kroki
+
+Plan wdrożenia: [`T25-goals-chart-polish.plan.md`](T25-goals-chart-polish.plan.md).
 
 ## Kontrakty
 
