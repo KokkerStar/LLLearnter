@@ -332,6 +332,9 @@ textarea {
 }
 
 .start-session-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   padding: 0.85rem 1rem;
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -339,9 +342,17 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
-.start-session-btn {
+.start-session-btn,
+.start-topic-btn {
   width: 100%;
   min-height: 44px;
+}
+
+.start-session-status {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .start-session-running {
@@ -478,6 +489,19 @@ textarea {
   padding: 0.75rem 0 1.25rem;
   background-color: var(--surface);
   border-top: 1px solid var(--border);
+}
+
+.quick-topic-textarea {
+  resize: vertical;
+  min-height: 5rem;
+  font-variant-numeric: normal;
+  scroll-margin-bottom: 6rem;
+}
+
+.quick-topic-hint {
+  margin: 0;
+  font-size: 0.825rem;
+  color: var(--text-muted);
 }
 
 .subject-view {
@@ -2676,8 +2700,10 @@ textarea {
     padding: 0.65rem 1rem;
   }
 
-  .start-session-btn {
+  .start-session-btn,
+  .start-topic-btn {
     width: auto;
+    align-self: flex-start;
   }
 
   .subject-view {

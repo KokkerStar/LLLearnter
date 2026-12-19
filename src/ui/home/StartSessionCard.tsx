@@ -1,11 +1,13 @@
 import type React from 'react';
 import { useEffect, useReducer, useRef, useState } from 'react';
+import type { SessionService } from '../../app/index.ts';
 import { effectiveMs, timerState, type StudySession, type Subject } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
 import { Dialog } from '../common/Dialog.tsx';
 import { formatClock } from '../format.ts';
 import { routeHref } from '../navigation.ts';
 import { useSubjectList } from '../subjects/useSubjectList.ts';
+import { QuickTopicDialog } from './QuickTopicDialog.tsx';
 
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
 const EMPTY_SUBJECTS_MESSAGE = 'Dodaj przedmiot, aby zacząć.';
@@ -21,6 +23,27 @@ function goToSubject(subjectId: string) {
   window.location.hash = routeHref({ view: 'subject', subjectId });
 }
 
+async function resolveDefaultSubjectId(
+  activeSubjects: Subject[],
+  sessions: Pick<SessionService, 'listRecent'>,
+  activeSession?: StudySession,
+): Promise<string | null> {
+  if (activeSession && activeSubjects.some((item) => item.id === activeSession.subjectId)) {
+    return activeSession.subjectId;
+  }
+
+  const fallbackId = activeSubjects[0]?.id ?? null;
+  try {
+    const [last] = await sessions.listRecent(1);
+    if (last && activeSubjects.some((item) => item.id === last.subjectId)) {
+      return last.subjectId;
+    }
+  } catch {
+    // Fall back to the first active subject.
+  }
+  return fallbackId;
+}
+
 export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React.JSX.Element {
   const { timer, sessions, now } = useAppServices();
   const { subjects, loaded: subjectsLoaded, error: subjectsLoadError } = useSubjectList();
@@ -29,6 +52,9 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
   const [activeLoaded, setActiveLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [topicOpen, setTopicOpen] = useState(false);
+  const [topicDefaultId, setTopicDefaultId] = useState<string | null>(null);
+  const [topicStatus, setTopicStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState(false);
   const [, forceTick] = useReducer((count: number) => count + 1, 0);
@@ -89,16 +115,9 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
       return;
     }
     openingRef.current = true;
+    setTopicStatus(null);
 
-    let defaultId = activeSubjects[0]?.id ?? null;
-    try {
-      const [last] = await sessions.listRecent(1);
-      if (last && activeSubjects.some((item) => item.id === last.subjectId)) {
-        defaultId = last.subjectId;
-      }
-    } catch {
-      // Fall back to the first active subject.
-    }
+    const defaultId = await resolveDefaultSubjectId(activeSubjects, sessions);
 
     openingRef.current = false;
     setSelectedId(defaultId);
@@ -108,6 +127,32 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
 
   function closeDialog() {
     setOpen(false);
+  }
+
+  async function openTopicDialog() {
+    if (openingRef.current) {
+      return;
+    }
+    openingRef.current = true;
+    setTopicStatus(null);
+
+    const defaultId = await resolveDefaultSubjectId(
+      activeSubjects,
+      sessions,
+      isRunning ? active : undefined,
+    );
+
+    openingRef.current = false;
+    setTopicDefaultId(defaultId);
+    setTopicOpen(true);
+  }
+
+  function closeTopicDialog() {
+    setTopicOpen(false);
+  }
+
+  function handleTopicSaved(subject: Subject) {
+    setTopicStatus(`Zapisano notatkę: ${subject.name}.`);
   }
 
   async function handleStart() {
@@ -202,6 +247,25 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
               </button>
             </div>
           ) : null}
+
+          {activeSubjects.length > 0 ? (
+            <button
+              className="btn btn-secondary start-topic-btn"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                void openTopicDialog();
+              }}
+            >
+              Dodaj notatkę
+            </button>
+          ) : null}
+
+          {topicStatus ? (
+            <p className="start-session-status" role="status">
+              {topicStatus}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -274,6 +338,14 @@ export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React
           </div>
         </div>
       </Dialog>
+
+      <QuickTopicDialog
+        open={topicOpen}
+        subjects={activeSubjects}
+        defaultSubjectId={topicDefaultId}
+        onClose={closeTopicDialog}
+        onSaved={handleTopicSaved}
+      />
     </section>
   );
 }
