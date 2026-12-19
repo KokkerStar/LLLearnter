@@ -7,6 +7,7 @@ export * from './goals.ts';
 export * from './merge.ts';
 export * from './session.ts';
 export * from './sessionInput.ts';
+export * from './stats.ts';
 export * from './subject.ts';
 export * from './summary.ts';
 export * from './time.ts';
