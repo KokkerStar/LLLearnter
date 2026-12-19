@@ -207,7 +207,10 @@ describe('SummaryPage', () => {
     const summaryRegion = screen.getByRole('region', { name: 'Podsumowanie' });
     await within(summaryRegion).findByText('Brak nauki w tym okresie.');
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+    const startDialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+    await user.click(within(startDialog).getByRole('radio', { name: 'Matematyka' }));
+    await user.click(within(startDialog).getByRole('button', { name: 'Otwórz przedmiot' }));
     await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });

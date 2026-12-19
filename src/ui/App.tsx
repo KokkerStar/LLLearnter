@@ -6,7 +6,7 @@ import { AppServicesContext, useAppServices } from './appServices.ts';
 import { Dialog } from './common/Dialog.tsx';
 import { DataPage } from './data/DataPage.tsx';
 import { WeeklyGoalsPage } from './goals/WeeklyGoalsPage.tsx';
-import { SubjectList } from './home/SubjectList.tsx';
+import { StartSessionCard } from './home/StartSessionCard.tsx';
 import { replaceRoute, useRoute } from './navigation.ts';
 import { AddSessionPanel } from './sessions/AddSessionPanel.tsx';
 import { SessionsPage } from './sessions/SessionsPage.tsx';
@@ -124,11 +124,11 @@ function AppShell() {
     settingsOpenerRef.current = null;
 
     if (opener && !opener.isConnected) {
-      const firstSubjectLink = mainRef.current?.querySelector<HTMLAnchorElement>(
-        'section[aria-labelledby="home-subjects-heading"] a',
+      const startSessionButton = mainRef.current?.querySelector<HTMLButtonElement>(
+        'section[aria-labelledby="home-session-heading"] button',
       );
-      if (firstSubjectLink) {
-        firstSubjectLink.focus();
+      if (startSessionButton) {
+        startSessionButton.focus();
       } else {
         homeHeadingRef.current?.focus();
       }
@@ -204,12 +204,12 @@ function AppShell() {
           {status}
         </p>
       </header>
-      <ActiveSessionBar hideForSubjectId={route.view === 'subject' ? route.subjectId : undefined} />
+      {route.view === 'subject' ? <ActiveSessionBar hideForSubjectId={route.subjectId} /> : null}
       <div className="app-content">
         {route.view === 'home' ? (
           <>
             <ActivityPage />
-            <SubjectList onAddSubject={openSettings} />
+            <StartSessionCard onAddSubject={openSettings} />
             <div className="app-secondary">
               <WeeklyGoalsPage />
               <SummaryPage />

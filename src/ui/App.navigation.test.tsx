@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createAppServices, type AppServices } from '../app/index.ts';
 import { createMemoryRepositories, type Repositories } from '../storage/index.ts';
 import { App } from './App.tsx';
+import { routeHref } from './navigation.ts';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -52,8 +53,16 @@ async function renderApp(
   };
 }
 
+async function openSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+  await user.click(within(dialog).getByRole('radio', { name }));
+  await user.click(within(dialog).getByRole('button', { name: 'Otwórz przedmiot' }));
+  await screen.findByRole('heading', { level: 2, name });
+}
+
 describe('App navigation and subject view', () => {
-  it('T23-L1: renders main regions with subject links and hides Sesja region on home screen', async () => {
+  it('T23-L1: renders main regions with Sesja card and omits Twoje przedmioty on home screen', async () => {
     await renderApp(async ({ services }) => {
       await services.subjects.create({
         name: 'Matematyka',
@@ -64,25 +73,21 @@ describe('App navigation and subject view', () => {
     });
 
     expect(screen.getByRole('region', { name: 'Aktywność' })).toBeTruthy();
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
     expect(screen.getByRole('region', { name: 'Cele tygodniowe' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Podsumowanie' })).toBeTruthy();
-    expect(screen.queryByRole('region', { name: 'Sesja' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Twoje przedmioty' })).toBeNull();
 
-    const mathLink = await within(subjectsRegion).findByRole('link', { name: /^Matematyka/ });
-    const physicsLink = within(subjectsRegion).getByRole('link', { name: /^Fizyka/ });
-    expect(mathLink.getAttribute('href')).toBe('#/przedmiot/id-1');
-    expect(physicsLink.getAttribute('href')).toBe('#/przedmiot/id-2');
-    expect(within(subjectsRegion).getAllByRole('link')).toHaveLength(2);
+    expect(await within(sessionRegion).findByRole('button', { name: 'Start sesji' })).toBeTruthy();
   });
 
-  it('T23-L2: opens Ustawienia from empty subject list and restores focus to Dodaj przedmiot on dialog.close()', async () => {
+  it('T23-L2: opens Ustawienia from empty Sesja card and restores focus to Dodaj przedmiot on dialog.close()', async () => {
     const { user } = await renderApp();
 
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
-    expect(await within(subjectsRegion).findByText('Dodaj przedmiot, aby zacząć.')).toBeTruthy();
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
+    expect(await within(sessionRegion).findByText('Dodaj przedmiot, aby zacząć.')).toBeTruthy();
 
-    const addSubjectButton = within(subjectsRegion).getByRole('button', {
+    const addSubjectButton = within(sessionRegion).getByRole('button', {
       name: 'Dodaj przedmiot',
     });
     await user.click(addSubjectButton);
@@ -100,11 +105,11 @@ describe('App navigation and subject view', () => {
     expect(document.activeElement).toBe(addSubjectButton);
   });
 
-  it('T23-L3: focuses first subject link after adding a subject from empty state and closing Ustawienia', async () => {
+  it('T23-L3: focuses Start sesji button after adding a subject from empty state and closing Ustawienia', async () => {
     const { user } = await renderApp();
 
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
-    const addSubjectButton = await within(subjectsRegion).findByRole('button', {
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
+    const addSubjectButton = await within(sessionRegion).findByRole('button', {
       name: 'Dodaj przedmiot',
     });
     await user.click(addSubjectButton);
@@ -115,24 +120,24 @@ describe('App navigation and subject view', () => {
     await user.type(within(settingsDialog).getByLabelText('Nazwa'), 'Fizyka');
     await user.click(within(settingsDialog).getByRole('button', { name: 'Dodaj' }));
 
-    await within(subjectsRegion).findByText('Fizyka');
+    const startSessionButton = await within(sessionRegion).findByRole('button', {
+      name: 'Start sesji',
+    });
 
     act(() => {
       settingsDialog.close();
     });
 
     expect(screen.queryByRole('dialog', { name: 'Ustawienia' })).toBeNull();
-    const physicsLink = within(subjectsRegion).getByRole('link', { name: /^Fizyka/ });
-    expect(document.activeElement).toBe(physicsLink);
+    expect(document.activeElement).toBe(startSessionButton);
   });
 
-  it('T23-V1: opens subject view on link click, focuses subject heading, and renders Start and back link', async () => {
+  it('T23-V1: opens subject view, focuses subject heading, and renders Start and back link', async () => {
     const { user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
-    await user.click(await within(subjectsRegion).findByRole('link', { name: /^Matematyka/ }));
+    await openSubject(user, 'Matematyka');
 
     const heading = await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
     await waitFor(() => expect(document.activeElement).toBe(heading));
@@ -150,8 +155,7 @@ describe('App navigation and subject view', () => {
       await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Fizyka/ }));
-    await screen.findByRole('heading', { level: 2, name: 'Fizyka' });
+    await openSubject(user, 'Fizyka');
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
@@ -163,13 +167,14 @@ describe('App navigation and subject view', () => {
   });
 
   it('T23-V3: shows running Matematyka session with link and hides Start when opening Fizyka view', async () => {
-    const { user } = await renderApp(async ({ services }) => {
+    window.location.hash = routeHref({ view: 'subject', subjectId: 'id-2' });
+
+    await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
       await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
       await services.timer.start('id-1');
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Fizyka/ }));
     await screen.findByRole('heading', { level: 2, name: 'Fizyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
@@ -179,25 +184,25 @@ describe('App navigation and subject view', () => {
     expect(within(timerRegion).queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
-  it('T23-V4: keeps session running on return to home and shows active session bar with Otwórz link', async () => {
+  it('T23-V4: keeps session running on return to home and shows Wróć do sesji link in Sesja card', async () => {
     const { repos, user } = await renderApp(async ({ services }) => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
-    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    await openSubject(user, 'Matematyka');
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Start' }));
     await within(timerRegion).findByRole('button', { name: 'Stop' });
 
     await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
-    await screen.findByRole('region', { name: 'Twoje przedmioty' });
+    await screen.findByRole('region', { name: 'Aktywność' });
 
-    const bar = await screen.findByRole('complementary', { name: 'Trwająca sesja' });
-    expect(within(bar).getByText('Matematyka')).toBeTruthy();
-    const openLink = within(bar).getByRole('link', { name: 'Otwórz' });
-    expect(openLink.getAttribute('href')).toBe('#/przedmiot/id-1');
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
+    expect(await within(sessionRegion).findByText('Matematyka')).toBeTruthy();
+    const backLink = within(sessionRegion).getByRole('link', { name: 'Wróć do sesji' });
+    expect(backLink.getAttribute('href')).toBe('#/przedmiot/id-1');
+    expect(screen.queryByRole('complementary', { name: 'Trwająca sesja' })).toBeNull();
 
     const active = await repos.sessions.getActive();
     expect(active?.subjectId).toBe('id-1');
@@ -211,7 +216,7 @@ describe('App navigation and subject view', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    expect(await screen.findByRole('region', { name: 'Twoje przedmioty' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Aktywność' })).toBeTruthy();
     expect(window.location.hash).toBe('#/');
   });
 
@@ -237,8 +242,7 @@ describe('App navigation and subject view', () => {
       });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
-    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    await openSubject(user, 'Matematyka');
 
     const stats = await screen.findByText('45 min');
     expect(stats).toBeTruthy();
@@ -260,8 +264,7 @@ describe('App navigation and subject view', () => {
       await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Fizyka/ }));
-    await screen.findByRole('heading', { level: 2, name: 'Fizyka' });
+    await openSubject(user, 'Fizyka');
 
     await user.click(screen.getByRole('button', { name: 'Dodaj sesję' }));
     const addDialog = screen.getByRole('dialog', { name: 'Dodaj sesję' });
@@ -277,8 +280,7 @@ describe('App navigation and subject view', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
-    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    await openSubject(user, 'Matematyka');
 
     await user.click(screen.getByRole('button', { name: 'Ustawienia' }));
     const settingsDialog = screen.getByRole('dialog', {
@@ -292,7 +294,7 @@ describe('App navigation and subject view', () => {
       settingsDialog.close();
     });
 
-    expect(await screen.findByRole('region', { name: 'Twoje przedmioty' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Aktywność' })).toBeTruthy();
     expect(window.location.hash).toBe('#/');
   });
 
@@ -303,17 +305,14 @@ describe('App navigation and subject view', () => {
       await services.subjects.archive('id-1');
     });
 
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
-    expect(within(subjectsRegion).queryByRole('link', { name: /^Matematyka/ })).toBeNull();
-
-    const bar = await screen.findByRole('complementary', { name: 'Trwająca sesja' });
-    await user.click(within(bar).getByRole('link', { name: 'Otwórz' }));
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
+    await user.click(await within(sessionRegion).findByRole('link', { name: 'Wróć do sesji' }));
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Matematyka' })).toBeTruthy();
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });
     await user.click(await within(timerRegion).findByRole('button', { name: 'Stop' }));
 
-    expect(await screen.findByRole('region', { name: 'Twoje przedmioty' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: 'Aktywność' })).toBeTruthy();
     expect(window.location.hash).toBe('#/');
   });
 
@@ -334,8 +333,7 @@ describe('App navigation and subject view', () => {
     });
 
     // Switch to Fizyka and reopen untouched dialog -> should default to Fizyka
-    await user.click(await screen.findByRole('link', { name: /^Fizyka/ }));
-    await screen.findByRole('heading', { level: 2, name: 'Fizyka' });
+    await openSubject(user, 'Fizyka');
 
     await user.click(screen.getByRole('button', { name: 'Dodaj sesję' }));
     const secondDialog = screen.getByRole('dialog', { name: 'Dodaj sesję' }) as HTMLDialogElement;
@@ -350,7 +348,7 @@ describe('App navigation and subject view', () => {
     });
 
     await user.click(screen.getByRole('link', { name: '‹ Przedmioty' }));
-    await screen.findByRole('region', { name: 'Twoje przedmioty' });
+    await screen.findByRole('region', { name: 'Aktywność' });
 
     await user.click(screen.getByRole('button', { name: 'Dodaj sesję' }));
     const thirdDialog = screen.getByRole('dialog', { name: 'Dodaj sesję' });

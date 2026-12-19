@@ -59,7 +59,10 @@ async function openSettings(user: ReturnType<typeof userEvent.setup>) {
 }
 
 async function openSubject(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(await screen.findByRole('link', { name: new RegExp(`^${name}`) }));
+  await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+  await user.click(within(dialog).getByRole('radio', { name }));
+  await user.click(within(dialog).getByRole('button', { name: 'Otwórz przedmiot' }));
   await screen.findByRole('heading', { level: 2, name });
   return screen.getByRole('region', { name: 'Sesja' });
 }
@@ -68,8 +71,8 @@ describe('TimerPanel', () => {
   it('W1: shows guidance message without Start button when there are no active subjects', async () => {
     await renderApp();
 
-    const subjectsRegion = screen.getByRole('region', { name: 'Twoje przedmioty' });
-    expect(await within(subjectsRegion).findByText('Dodaj przedmiot, aby zacząć.')).toBeTruthy();
+    const sessionRegion = screen.getByRole('region', { name: 'Sesja' });
+    expect(await within(sessionRegion).findByText('Dodaj przedmiot, aby zacząć.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
   });
 
@@ -104,7 +107,9 @@ describe('TimerPanel', () => {
       });
     });
 
-    const runningRegion = await openSubject(runningUser, 'Matematyka');
+    await runningUser.click(await screen.findByRole('link', { name: 'Wróć do sesji' }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    const runningRegion = screen.getByRole('region', { name: 'Sesja' });
     expect(await within(runningRegion).findByText('0:01:05')).toBeTruthy();
     expect(within(runningRegion).getByRole('button', { name: 'Pauza' })).toBeTruthy();
 
@@ -123,7 +128,9 @@ describe('TimerPanel', () => {
       });
     });
 
-    const pausedRegion = await openSubject(pausedUser, 'Matematyka');
+    await pausedUser.click(await screen.findByRole('link', { name: 'Wróć do sesji' }));
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    const pausedRegion = screen.getByRole('region', { name: 'Sesja' });
     expect(await within(pausedRegion).findByText('0:01:05')).toBeTruthy();
     expect(within(pausedRegion).getByText('Pauza')).toBeTruthy();
     expect(within(pausedRegion).getByRole('button', { name: 'Wznów' })).toBeTruthy();

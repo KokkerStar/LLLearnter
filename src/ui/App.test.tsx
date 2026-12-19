@@ -189,7 +189,10 @@ describe('App dialogs', () => {
       await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
     });
 
-    await user.click(await screen.findByRole('link', { name: /^Matematyka/ }));
+    await user.click(await screen.findByRole('button', { name: 'Start sesji' }));
+    const startDialog = await screen.findByRole('dialog', { name: 'Start sesji' });
+    await user.click(within(startDialog).getByRole('radio', { name: 'Matematyka' }));
+    await user.click(within(startDialog).getByRole('button', { name: 'Otwórz przedmiot' }));
     await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
 
     const timerRegion = screen.getByRole('region', { name: 'Sesja' });

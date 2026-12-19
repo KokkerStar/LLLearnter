@@ -1,0 +1,279 @@
+import type React from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { effectiveMs, timerState, type StudySession, type Subject } from '../../domain/index.ts';
+import { useAppServices } from '../appServices.ts';
+import { Dialog } from '../common/Dialog.tsx';
+import { formatClock } from '../format.ts';
+import { routeHref } from '../navigation.ts';
+import { useSubjectList } from '../subjects/useSubjectList.ts';
+
+const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
+const EMPTY_SUBJECTS_MESSAGE = 'Dodaj przedmiot, aby zacząć.';
+const START_ERROR_MESSAGE = 'Nie udało się rozpocząć sesji.';
+const UNKNOWN_SUBJECT_LABEL = 'Nieznany przedmiot';
+const UNKNOWN_SUBJECT_COLOR = 'var(--border-strong)';
+
+type StartSessionCardProps = {
+  onAddSubject: () => void;
+};
+
+function goToSubject(subjectId: string) {
+  window.location.hash = routeHref({ view: 'subject', subjectId });
+}
+
+export function StartSessionCard({ onAddSubject }: StartSessionCardProps): React.JSX.Element {
+  const { timer, sessions, now } = useAppServices();
+  const { subjects, loaded: subjectsLoaded, error: subjectsLoadError } = useSubjectList();
+
+  const [active, setActive] = useState<StudySession | undefined>(undefined);
+  const [activeLoaded, setActiveLoaded] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [startError, setStartError] = useState(false);
+  const [, forceTick] = useReducer((count: number) => count + 1, 0);
+  const openingRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let requestSeq = 0;
+
+    function load() {
+      const seq = ++requestSeq;
+      void timer
+        .getActive()
+        .then((session) => {
+          if (!cancelled && seq === requestSeq) {
+            setActive(session);
+            setActiveLoaded(true);
+          }
+        })
+        .catch(() => {
+          if (!cancelled && seq === requestSeq) {
+            setActiveLoaded(true);
+          }
+        });
+    }
+
+    load();
+    const unsubscribe = sessions.subscribe(load);
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [timer, sessions]);
+
+  const state = timerState(active);
+  const isRunning = active !== undefined && state !== 'idle';
+  const shouldTick = isRunning && state === 'running';
+
+  useEffect(() => {
+    if (!shouldTick) {
+      return;
+    }
+    const intervalId = setInterval(() => {
+      forceTick();
+    }, 1000);
+
+    return () => {
+      clearInterval(intervalId);
+    };
+  }, [shouldTick]);
+
+  const activeSubjects = subjects.filter((item) => item.archivedAt === undefined);
+  const selectedSubject = activeSubjects.find((item) => item.id === selectedId);
+
+  async function openDialog() {
+    if (openingRef.current) {
+      return;
+    }
+    openingRef.current = true;
+
+    let defaultId = activeSubjects[0]?.id ?? null;
+    try {
+      const [last] = await sessions.listRecent(1);
+      if (last && activeSubjects.some((item) => item.id === last.subjectId)) {
+        defaultId = last.subjectId;
+      }
+    } catch {
+      // Fall back to the first active subject.
+    }
+
+    openingRef.current = false;
+    setSelectedId(defaultId);
+    setStartError(false);
+    setOpen(true);
+  }
+
+  function closeDialog() {
+    setOpen(false);
+  }
+
+  async function handleStart() {
+    if (!selectedSubject) {
+      return;
+    }
+    setBusy(true);
+    setStartError(false);
+    try {
+      const result = await timer.start(selectedSubject.id);
+      if (result.ok) {
+        setOpen(false);
+        goToSubject(selectedSubject.id);
+      } else {
+        setStartError(true);
+      }
+    } catch {
+      setStartError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleOpenSubject() {
+    if (!selectedSubject) {
+      return;
+    }
+    setOpen(false);
+    goToSubject(selectedSubject.id);
+  }
+
+  let runningSubject: Subject | undefined;
+  if (isRunning) {
+    runningSubject = subjects.find((item) => item.id === active.subjectId);
+  }
+
+  const ready = subjectsLoaded && activeLoaded;
+
+  return (
+    <section className="start-session-section" aria-labelledby="home-session-heading">
+      <h2 className="section-heading" id="home-session-heading">
+        Sesja
+      </h2>
+
+      {subjectsLoadError ? (
+        <p className="app-alert" role="alert">
+          {LOAD_ERROR_MESSAGE}
+        </p>
+      ) : null}
+
+      {ready ? (
+        <div className="start-session-card">
+          {isRunning ? (
+            <div className="start-session-running">
+              <span className="start-session-info">
+                <span
+                  className="subject-color-dot"
+                  aria-hidden="true"
+                  style={{ backgroundColor: runningSubject?.color ?? UNKNOWN_SUBJECT_COLOR }}
+                />
+                <span className="start-session-name">
+                  {runningSubject?.name ?? UNKNOWN_SUBJECT_LABEL}
+                </span>
+                <span className="start-session-clock">
+                  {formatClock(effectiveMs(active, now()))}
+                </span>
+                {state === 'paused' ? <span className="start-session-paused">pauza</span> : null}
+              </span>
+              <a
+                className="btn btn-secondary start-session-link"
+                href={routeHref({ view: 'subject', subjectId: active.subjectId })}
+              >
+                Wróć do sesji
+              </a>
+            </div>
+          ) : activeSubjects.length > 0 ? (
+            <button
+              className="btn btn-primary start-session-btn"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                void openDialog();
+              }}
+            >
+              Start sesji
+            </button>
+          ) : !subjectsLoadError ? (
+            <div className="start-session-empty">
+              <p className="start-session-empty-text">{EMPTY_SUBJECTS_MESSAGE}</p>
+              <button className="btn btn-primary" type="button" onClick={onAddSubject}>
+                Dodaj przedmiot
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <Dialog
+        open={open}
+        labelledBy="start-session-heading"
+        initialFocus="input:checked"
+        onClose={closeDialog}
+      >
+        <div className="start-session-panel">
+          <h2 id="start-session-heading" className="section-heading">
+            Start sesji
+          </h2>
+
+          {startError ? (
+            <p className="app-alert" role="alert">
+              {START_ERROR_MESSAGE}
+            </p>
+          ) : null}
+
+          {open ? (
+            <fieldset className="start-session-fieldset">
+              <legend className="start-session-legend">Przedmiot</legend>
+              <div className="start-session-options">
+                {activeSubjects.map((subject) => (
+                  <label className="start-session-option" key={subject.id}>
+                    <input
+                      type="radio"
+                      name="start-session-subject"
+                      value={subject.id}
+                      checked={selectedId === subject.id}
+                      onChange={() => {
+                        setSelectedId(subject.id);
+                      }}
+                    />
+                    <span
+                      className="subject-color-dot"
+                      aria-hidden="true"
+                      style={{ backgroundColor: subject.color }}
+                    />
+                    <span className="start-session-option-name">{subject.name}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+
+          <div className="start-session-actions">
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={busy || !selectedSubject}
+              onClick={() => {
+                void handleStart();
+              }}
+            >
+              Start
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              disabled={busy || !selectedSubject}
+              onClick={handleOpenSubject}
+            >
+              Otwórz przedmiot
+            </button>
+            <button className="btn btn-ghost" type="button" disabled={busy} onClick={closeDialog}>
+              Anuluj
+            </button>
+          </div>
+        </div>
+      </Dialog>
+    </section>
+  );
+}
