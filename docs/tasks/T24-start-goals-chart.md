@@ -1,6 +1,6 @@
 # T24 — „Start sesji” i wykres celów tygodniowych
 
-**Status:** approved
+**Status:** done (PR #68, review Architekta 2026-12-19)
 
 ## Cel
 
