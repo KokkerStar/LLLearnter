@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { SUMMARY_PERIODS, type SummaryOverview } from '../../app/index.ts';
 import { subjectBreakdown, type Period, type Subject } from '../../domain/index.ts';
 import { useAppServices } from '../appServices.ts';
+import { Dialog } from '../common/Dialog.tsx';
 import { formatDateKey, formatDuration } from '../format.ts';
+import { StatsPanel } from '../stats/StatsPanel.tsx';
 import { useSubjectList } from '../subjects/useSubjectList.ts';
 
 const LOAD_ERROR_MESSAGE = 'Nie udało się wczytać danych. Odśwież stronę.';
@@ -31,6 +33,7 @@ export function SummaryPage() {
   const [overview, setOverview] = useState<SummaryOverview | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [period, setPeriod] = useState<Period>('7d');
+  const [statsOpen, setStatsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,6 +99,15 @@ export function SummaryPage() {
               </div>
             ))}
           </dl>
+
+          <button
+            className="btn btn-secondary summary-stats-btn"
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setStatsOpen(true)}
+          >
+            Statystyki
+          </button>
 
           <div className="summary-card">
             <div className="summary-controls">
@@ -166,6 +178,10 @@ export function SummaryPage() {
           </div>
         </>
       ) : null}
+
+      <Dialog open={statsOpen} labelledBy="stats-heading" onClose={() => setStatsOpen(false)}>
+        <StatsPanel active={statsOpen} />
+      </Dialog>
     </section>
   );
 }
