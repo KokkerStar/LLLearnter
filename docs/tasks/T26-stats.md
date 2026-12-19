@@ -1,6 +1,6 @@
 # T26 — Statystyki: trend tygodniowy, dni tygodnia, pora dnia
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -12,6 +12,10 @@ W karcie „Podsumowanie” jest przycisk „Statystyki”, który otwiera okno 
 - Agregacje: `dailySummaries` (`src/domain/summary.ts`), `splitByDay` i `effectiveMs` (`src/domain/session.ts`, rozkład czasu proporcjonalnie do czasu ściennego), `weekRange` (`src/domain/goals.ts`, tydzień pon–nd), `weekdayIndex` (`src/domain/calendar.ts`), `toDateKey`, `toLocalTime`, `startOfDay`, `addDays` (`src/domain/time.ts`). Wzorzec usługi: `src/app/goals.ts` (`getPastWeeks`), `src/app/summary.ts`.
 - Okna: `src/ui/common/Dialog.tsx` (T20). Wykres słupkowy HTML/CSS: wzorzec T24 (`WeeklyGoalsPage`, bez biblioteki).
 - Skille: `tdd` (`src/domain/`, `src/app/`), `vercel-react-best-practices`, `frontend-design`.
+
+## Kroki
+
+Plan wdrożenia: [`T26-stats.plan.md`](T26-stats.plan.md).
 
 ## Kontrakty
 
