@@ -1,6 +1,6 @@
 # T22 — Motyw ciemny i jasny oraz kolor akcentu
 
-**Status:** proposed
+**Status:** approved
 
 ## Cel
 
@@ -13,6 +13,10 @@ Aplikacja ma motyw jasny i ciemny (domyślnie według systemu, z wyborem ręczny
 - Okno „Ustawienia” w `src/ui/App.tsx` (`SubjectsPage`, `DataPage`; treść okna stale zamontowana, T20). Wejście aplikacji: `src/main.tsx`.
 - `meta name="theme-color"` w `index.html` i `theme_color` w manifeście (`vite.config.ts`) = `#1d4ed8`.
 - Skille: `tdd` (moduł `theme.ts` — czyste funkcje i kontroler), `frontend-design`, `vercel-react-best-practices`.
+
+## Kroki
+
+Plan wdrożenia: [`T22-theme.plan.md`](T22-theme.plan.md).
 
 ## Kontrakty
 
@@ -71,7 +75,7 @@ Reguły:
   - `<fieldset>` „Motyw”: radia „Systemowy”, „Jasny”, „Ciemny” (`mode` system / light / dark).
   - `<fieldset>` „Kolor akcentu”: radio na każdy `ACCENT_IDS`, etykieta = `label`, przed nią kółko w kolorze `ACCENTS[id][resolved].accent` (`aria-hidden`).
   - Zmiana radia → `controller.set({ ...current, <pole>: wartość })`; wiersz radia min. 44 px.
-- `src/ui/App.tsx`: `AppProps` dostaje `theme?: ThemeController`; `App` opakowuje drzewo w `ThemeContext` z `theme ?? null`; w oknie „Ustawienia” `<ThemeSettings />` jako pierwsza sekcja (przed `SubjectsPage`).
+- `src/ui/App.tsx`: `AppProps` dostaje `theme?: ThemeController`; `App` opakowuje drzewo w `ThemeContext` z `theme ?? null`; w oknie „Ustawienia” `<ThemeSettings />` jako ostatnia sekcja (po `DataPage`), żeby `initialFocus="input"` okna nadal trafiał w pole nazwy przedmiotu.
 - `src/main.tsx`: przed `openIndexedDbRepositories()` tworzy `createThemeController({ storage: window.localStorage, root: document.documentElement, media: window.matchMedia('(prefers-color-scheme: dark)') })` (wyjątek przy dostępie do `localStorage` → kontroler na `storage` zastępczym `{ getItem: () => null, setItem: () => {} }`) i przekazuje go jako `theme` do `App`. Ekran błędu bazy też ma już zastosowany motyw.
 
 ### CSS — `src/ui/styles.css`
@@ -126,7 +130,7 @@ Zmień: `src/ui/App.tsx`, `src/main.tsx`, `src/ui/styles.css`.
 | T22-T6 | `theme.test.ts` | kontroler w `system`, `matches` false → zdarzenie `change` z `matches: true` | `data-theme` light → dark, subskrybent wywołany |
 | T22-T7 | `theme.test.ts` | kontroler w `light`, zdarzenie `change` z `matches: true` | `data-theme` zostaje `light` |
 | T22-T8 | `theme.test.ts` | kontrast palety (funkcja WCAG w teście) | dla każdego akcentu: `text` na `accent` ≥ 4,5; `hover` na powierzchni (`#ffffff` jasny, `#171e26` ciemny) ≥ 4,5; `accent` na powierzchni ≥ 3 |
-| T22-U1 | `ThemeSettings.test.tsx` | `App` z kontrolerem, otwarte „Ustawienia” | region „Wygląd” przed regionem „Przedmioty”; zaznaczone „Systemowy” i „Niebieski” |
+| T22-U1 | `ThemeSettings.test.tsx` | `App` z kontrolerem, otwarte „Ustawienia” | region „Wygląd” po regionie „Dane”; fokus po otwarciu w polu nazwy przedmiotu (jak T21); zaznaczone „Systemowy” i „Niebieski” |
 | T22-U2 | `ThemeSettings.test.tsx` | klik „Ciemny” | `document.documentElement.dataset.theme === 'dark'`, w `storage` `mode: 'dark'`, radio „Ciemny” zaznaczone |
 | T22-U3 | `ThemeSettings.test.tsx` | klik „Morski” (motyw jasny) | `--accent` na `<html>` = `#0f766e`, radio „Morski” zaznaczone |
 | T22-U4 | `ThemeSettings.test.tsx` | `App` bez `theme`, otwarte „Ustawienia” | brak regionu „Wygląd” |
