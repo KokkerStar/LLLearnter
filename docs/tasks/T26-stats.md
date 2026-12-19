@@ -1,6 +1,6 @@
 # T26 — Statystyki: trend tygodniowy, dni tygodnia, pora dnia
 
-**Status:** approved
+**Status:** done (PR #74, review Architekta 2026-12-19)
 
 ## Cel
 
