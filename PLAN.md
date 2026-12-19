@@ -128,6 +128,7 @@ type DailySummary = {    // wyliczane, nie zapisywane
 | T23 | Lista przedmiotów na ekranie głównym i widok przedmiotu (timer, zagadnienia, czas przedmiotu) | T21 |
 | T24 | „Start sesji” z wyborem przedmiotu w oknie zamiast listy na ekranie głównym; wykres słupkowy celów tygodniowych z linią 100% i historią w oknie | T23 |
 | T25 | Słupki celów w kolorze przedmiotu, pełna nazwa słupka w `title`, przyklejone przyciski okna „Start sesji”, test paska trwającej sesji | T24 |
+| T26 | Okno „Statystyki” z karty „Podsumowanie”: 12 tygodni ze średnią, dni tygodnia, pora dnia (30 dni) | T25 |
 
 Specyfikacje: `docs/tasks/`. Kolejne zadanie Architekt pisze po merge poprzedniego.
 
@@ -233,3 +234,5 @@ IndexedDB / stan: brak skilla o wystarczającej reputacji (wyniki < 1K instalacj
 | 2026-12-19 | T25: przyciski okna „Start sesji” przyklejone do dołu okna (`position: sticky`), widoczne bez przewijania listy przedmiotów | zatwierdzone (Dawid, 2026-12-19) |
 | 2026-12-19 | T22: ustawienia motywu w `localStorage` (`learnter.theme`), stosowane w `src/main.tsx` przed pierwszym renderem; moduł `src/ui/theme/` (kontroler + kontekst), sekcja „Wygląd” jako ostatnia w „Ustawieniach” | zatwierdzone (Dawid, 2026-12-19) |
 | 2026-12-19 | T22: pięć akcentów (niebieski, fioletowy, morski, pomarańczowy, różowy) z wartościami dla jasnego i ciemnego motywu w jednej palecie TS sprawdzanej testem kontrastu WCAG; heatmapa podąża za akcentem (`color-mix`) | zatwierdzone (Dawid, 2026-12-19) |
+| 2026-12-19 | T26: statystyki w oknie otwieranym z „Podsumowania” (ekran główny bez zmian); nowa usługa `stats` i czyste funkcje w `src/domain/stats.ts`; pory dnia: rano 5–12, popołudnie 12–17, wieczór 17–22, noc 22–5, okno 30 dni | zatwierdzone (Dawid, 2026-12-19) |
+| 2026-12-19 | T26: średnia tygodniowa liczona z tygodni zakończonych, od pierwszego tygodnia z nauką (wiodące puste tygodnie pominięte) | zatwierdzone (Dawid, 2026-12-19) |

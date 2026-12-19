@@ -1,6 +1,6 @@
 # T22 — Motyw ciemny i jasny oraz kolor akcentu
 
-**Status:** approved
+**Status:** done (PR #72, review Architekta 2026-12-19)
 
 ## Cel
 
