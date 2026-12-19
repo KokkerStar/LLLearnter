@@ -1,6 +1,6 @@
 # T25 — Kolory słupków celów i poprawki z review T24
 
-**Status:** approved
+**Status:** done (PR #70, review Architekta 2026-12-19)
 
 ## Cel
 
