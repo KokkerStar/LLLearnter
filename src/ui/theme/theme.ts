@@ -189,6 +189,7 @@ export function createThemeController(env: {
     prefersDark = event.matches;
     applyTheme(env.root, current, prefersDark);
     if (current.mode === 'system') {
+      current = { ...current };
       notify();
     }
   });

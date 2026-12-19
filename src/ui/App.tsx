@@ -14,10 +14,14 @@ import { SubjectView } from './subject/SubjectView.tsx';
 import { SubjectsPage } from './subjects/SubjectsPage.tsx';
 import { useSubjectList } from './subjects/useSubjectList.ts';
 import { SummaryPage } from './summary/SummaryPage.tsx';
+import { ThemeContext } from './theme/ThemeContext.ts';
+import { ThemeSettings } from './theme/ThemeSettings.tsx';
+import type { ThemeController } from './theme/theme.ts';
 import { ActiveSessionBar } from './timer/ActiveSessionBar.tsx';
 
 type AppProps = {
   services: AppServices;
+  theme?: ThemeController;
 };
 
 type OpenPanel = 'add' | 'history' | 'settings' | null;
@@ -249,16 +253,19 @@ function AppShell() {
           </h2>
           <SubjectsPage />
           <DataPage />
+          <ThemeSettings />
         </div>
       </Dialog>
     </main>
   );
 }
 
-export function App({ services }: AppProps) {
+export function App({ services, theme }: AppProps) {
   return (
-    <AppServicesContext value={services}>
-      <AppShell />
-    </AppServicesContext>
+    <ThemeContext value={theme ?? null}>
+      <AppServicesContext value={services}>
+        <AppShell />
+      </AppServicesContext>
+    </ThemeContext>
   );
 }
