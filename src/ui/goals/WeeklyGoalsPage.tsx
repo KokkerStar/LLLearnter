@@ -153,6 +153,7 @@ export function WeeklyGoalsPage() {
                           <a
                             className={met ? 'goals-chart-link is-met' : 'goals-chart-link'}
                             href={routeHref({ view: 'subject', subjectId: subject.id })}
+                            title={subject.name}
                             aria-label={formatBarLabel(subject.name, item, percent)}
                           >
                             <span className="goals-chart-track">
@@ -166,7 +167,10 @@ export function WeeklyGoalsPage() {
                               </span>
                               <span
                                 className="goals-chart-bar"
-                                style={cssVars({ '--bar-height': bar.height })}
+                                style={cssVars({
+                                  '--bar-height': bar.height,
+                                  '--bar-color': subject.color,
+                                })}
                               />
                             </span>
                             <span className="goals-chart-name">{subject.name}</span>

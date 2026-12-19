@@ -359,4 +359,37 @@ describe('App navigation and subject view', () => {
       'id-2',
     );
   });
+
+  it('T25-N1: shows ActiveSessionBar with subject name and link when viewing another subject', async () => {
+    window.location.hash = routeHref({ view: 'subject', subjectId: 'id-2' });
+
+    await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
+      await services.timer.start('id-1');
+    });
+
+    await screen.findByRole('heading', { level: 2, name: 'Fizyka' });
+
+    const bar = await screen.findByRole('complementary', { name: 'Trwająca sesja' });
+    expect(within(bar).getByText('Matematyka')).toBeTruthy();
+    const link = within(bar).getByRole('link');
+    expect(link.getAttribute('href')).toBe('#/przedmiot/id-1');
+  });
+
+  it('T25-N2: hides ActiveSessionBar when viewing the subject with the running session', async () => {
+    window.location.hash = routeHref({ view: 'subject', subjectId: 'id-1' });
+
+    await renderApp(async ({ services }) => {
+      await services.subjects.create({ name: 'Matematyka', color: '#3b82f6' });
+      await services.subjects.create({ name: 'Fizyka', color: '#10b981' });
+      await services.timer.start('id-1');
+    });
+
+    await screen.findByRole('heading', { level: 2, name: 'Matematyka' });
+    const timerRegion = screen.getByRole('region', { name: 'Sesja' });
+    await within(timerRegion).findByRole('button', { name: 'Stop' });
+
+    expect(screen.queryByRole('complementary', { name: 'Trwająca sesja' })).toBeNull();
+  });
 });
