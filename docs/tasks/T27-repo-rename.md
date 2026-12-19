@@ -1,6 +1,6 @@
 # T27 — Adres strony po zmianie nazwy repo na `Learnter`
 
-**Status:** approved
+**Status:** done (PR #78, deploy na /Learnter/ 2026-12-19)
 
 ## Cel
 
