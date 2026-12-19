@@ -395,4 +395,29 @@ describe('WeeklyGoalsPage', () => {
 
     expect(within(region).getAllByText('Historia według obecnego celu.')).toHaveLength(1);
   });
+
+  it('T25-C1: colors each bar with its subject color regardless of goal completion', async () => {
+    await renderApp(seedC1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const mathLink = await within(region).findByRole('link', { name: /^Matematyka:/ });
+    const physicsLink = within(region).getByRole('link', { name: /^Fizyka:/ });
+
+    const mathBar = mathLink.querySelector<HTMLElement>('.goals-chart-bar');
+    const physicsBar = physicsLink.querySelector<HTMLElement>('.goals-chart-bar');
+
+    expect(mathBar?.style.getPropertyValue('--bar-color')).toBe('#3b82f6');
+    expect(physicsBar?.style.getPropertyValue('--bar-color')).toBe('#10b981');
+  });
+
+  it('T25-C2: sets full subject name as title attribute on each goal bar link', async () => {
+    await renderApp(seedC1);
+
+    const region = screen.getByRole('region', { name: 'Cele tygodniowe' });
+    const mathLink = await within(region).findByRole('link', { name: /^Matematyka:/ });
+    const physicsLink = within(region).getByRole('link', { name: /^Fizyka:/ });
+
+    expect(mathLink.getAttribute('title')).toBe('Matematyka');
+    expect(physicsLink.getAttribute('title')).toBe('Fizyka');
+  });
 });
