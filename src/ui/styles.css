@@ -2417,6 +2417,16 @@ textarea {
   font-size: 0.875rem;
 }
 
+@media (max-width: 419px) {
+  .theme-fieldset:first-of-type .theme-option {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.45rem 0.25rem;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+}
+
 .theme-option {
   display: inline-flex;
   align-items: center;
